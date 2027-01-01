@@ -184,4 +184,35 @@ describe("OptionsController", () => {
       expect(parsed.origins).toEqual(["http://127.0.0.1/*"]);
     }
   });
+
+  it("ParseOptionsDraft_IncompleteEndpointsAndBadSpeechUrl_FocusesOffendingPane", () => {
+    // Arrange & Act
+    const missingAi = parseOptionsDraft(makeDraft({ provider: "custom", endpointUrl: "", endpointModel: "" }));
+    const missingSpeech = parseOptionsDraft(
+      makeDraft({ speechProvider: "endpoint", speechEndpointUrl: "", speechEndpointModel: "" }),
+    );
+    const badSpeechUrl = parseOptionsDraft(
+      makeDraft({
+        speechProvider: "endpoint",
+        speechEndpointUrl: "ftp://bad",
+        speechEndpointModel: "tts",
+      }),
+    );
+    const orphanTranscript = parseOptionsDraft(
+      makeDraft({
+        speechProvider: "endpoint",
+        speechEndpointUrl: "http://127.0.0.1:8000/v1/audio/speech",
+        speechEndpointModel: "tts",
+        speechRefAudio: "",
+        speechRefAudioName: "",
+        speechRefText: "Orphan transcript",
+      }),
+    );
+
+    // Assert
+    expect(missingAi).toMatchObject({ ok: false, focusPane: "ai" });
+    expect(missingSpeech).toMatchObject({ ok: false, focusPane: "speech" });
+    expect(badSpeechUrl).toMatchObject({ ok: false, focusPane: "speech" });
+    expect(orphanTranscript).toMatchObject({ ok: false, focusPane: "speech" });
+  });
 });

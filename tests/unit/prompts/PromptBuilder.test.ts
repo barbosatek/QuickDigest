@@ -246,6 +246,8 @@ describe("PromptBuilder", () => {
       expect(withRating).not.toMatch(/\barticle\b/i);
       expect(withRating).toContain("Title: Unknown");
       expect(withRating).toContain("[MM:SS] Chapter Title");
+      expect(withRating).toContain("[MM:SS] Topic Title");
+      expect(withRating).toContain("video's duration and the requested summary length");
       expect(withRating).toContain("the same language as the video");
       expect(withRating).toContain("## 2. Signal vs. Clickbait rating");
       expect(withRating).not.toContain("ASD-STE100");

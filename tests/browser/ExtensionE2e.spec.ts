@@ -184,10 +184,20 @@ test.describe("QuickDigest MV3 Chrome Extension Browser E2E", () => {
       await expect(sidePanel.locator("#score-verdict")).toContainText("High signal");
       await expect(sidePanel.locator("#score-title-check-box")).toBeVisible();
       await expect(sidePanel.locator("#score-title-verdict")).toContainText("Title confirmed");
+      await expect(sidePanel.locator("#score-title-alignment-pill")).toContainText(
+        "Headline: 90/100",
+      );
       await expect(sidePanel.locator("#score-title-check")).toContainText(
         "concrete benchmark analysis",
       );
-      await expect(sidePanel.locator("#score-dimensions")).toContainText("Headline alignment");
+      await expect(sidePanel.locator("#score-cap-reason")).toBeHidden();
+      await expect(sidePanel.locator("#score-dimensions")).toContainText(
+        "Headline alignment · 35% weight",
+      );
+      await expect(sidePanel.locator(".dim-fill").first()).toHaveAttribute(
+        "data-band",
+        "high-signal",
+      );
       await expect(sidePanel.locator("#score-dimensions")).toContainText("90/100");
       await expect(sidePanel.locator("#score-dimensions")).toContainText("Evidence specificity");
       await expect(sidePanel.locator("#score-dimensions")).toContainText("Reasoning balance");

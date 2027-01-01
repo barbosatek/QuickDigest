@@ -268,13 +268,17 @@ Here is the JSON result:
 
     // Assert
     expect(deadpanSatire?.overall).toBe(62);
+    expect(deadpanSatire?.weightedOverall).toBe(82);
     expect(deadpanSatire?.verdict).toBe("mixed");
     expect(deadpanSatire?.titleVerdict).toBe("satire");
     expect(deadpanSatire?.titleCheck).toContain("Satire/parody article:");
+    expect(deadpanSatire?.capReason).toContain("Adjusted from 82/100 to 62/100");
+    expect(deadpanSatire?.capReason).toContain("Satire/parody protection");
     expect(deceptiveClickbait?.overall).toBe(24);
     expect(deceptiveClickbait?.verdict).toBe("clickbait");
     expect(deceptiveClickbait?.titleVerdict).toBe("clickbait");
     expect(deceptiveClickbait?.titleCheck).toContain("replacing GPUs forever");
+    expect(deceptiveClickbait?.capReason).toContain("Clickbait or deceptive headline");
   });
 
   it("ParseScoreResponse_InvalidOrIncompleteJson_ReturnsNull", () => {

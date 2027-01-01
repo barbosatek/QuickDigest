@@ -13,9 +13,11 @@ export interface ScoreDimensions {
 
 export interface ArticleScore {
   overall: number;
+  weightedOverall: number;
   verdict: ScoreVerdict;
   titleVerdict: TitleVerdict;
   titleCheck: string;
+  capReason: string | null;
   dimensions: ScoreDimensions;
   summary: string;
   signals: string[];

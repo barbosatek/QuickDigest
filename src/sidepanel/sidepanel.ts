@@ -5,8 +5,10 @@ import { buildVideoPrompt } from "../prompts/PromptBuilder";
 import { enginesFor } from "../providers/ProviderFactory";
 import {
   MIN_SCORE_WORDS,
+  SCORE_WEIGHTS,
   countWords,
   titleVerdictLabel,
+  verdictForScore,
   verdictLabel,
   type ArticleScore,
 } from "../score/ScoreTypes";
@@ -150,6 +152,14 @@ function renderScore(
   const overallFill = byId("score-overall-fill");
   overallBar.hidden = !score;
   overallFill.style.width = score ? `${Math.max(0, Math.min(100, score.overall))}%` : "0%";
+  const capReasonEl = byId("score-cap-reason");
+  if (score?.capReason) {
+    capReasonEl.textContent = score.capReason;
+    capReasonEl.hidden = false;
+  } else {
+    capReasonEl.textContent = "";
+    capReasonEl.hidden = true;
+  }
   const verdictEl = byId("score-verdict");
   verdictEl.textContent = score ? verdictLabel(score.verdict) : "";
   verdictEl.hidden = !score;
@@ -158,6 +168,8 @@ function renderScore(
     titleCheckBox.hidden = false;
     titleCheckBox.dataset.titleVerdict = score.titleVerdict;
     byId("score-title-verdict").textContent = titleVerdictLabel(score.titleVerdict);
+    byId("score-title-alignment-pill").textContent =
+      `Headline: ${score.dimensions.headlineAlignment}/100`;
     byId("score-title-check").textContent = score.titleCheck;
   } else {
     titleCheckBox.hidden = true;
@@ -168,22 +180,31 @@ function renderScore(
   dimsEl.innerHTML = "";
   dimsEl.hidden = !score;
   if (score) {
-    const dims: Array<[string, number]> = [
-      ["Headline alignment", score.dimensions.headlineAlignment],
-      ["Evidence specificity", score.dimensions.evidenceSpecificity],
-      ["Reasoning balance", score.dimensions.reasoningBalance],
+    const dims: Array<[string, number, number]> = [
+      ["Headline alignment", score.dimensions.headlineAlignment, SCORE_WEIGHTS.headlineAlignment],
+      [
+        "Evidence specificity",
+        score.dimensions.evidenceSpecificity,
+        SCORE_WEIGHTS.evidenceSpecificity,
+      ],
+      ["Reasoning balance", score.dimensions.reasoningBalance, SCORE_WEIGHTS.reasoningBalance],
     ];
-    for (const [label, value] of dims) {
+    for (const [label, value, weight] of dims) {
       const row = document.createElement("div");
       row.className = "dim-row";
       const dt = document.createElement("dt");
       dt.textContent = label;
+      const weightSpan = document.createElement("span");
+      weightSpan.className = "dim-weight";
+      weightSpan.textContent = ` · ${Math.round(weight * 100)}% weight`;
+      dt.appendChild(weightSpan);
       const dd = document.createElement("dd");
       dd.textContent = `${value}/100`;
       const bar = document.createElement("div");
       bar.className = "dim-bar";
       const fill = document.createElement("div");
       fill.className = "dim-fill";
+      fill.dataset.band = verdictForScore(value);
       fill.style.width = `${Math.max(0, Math.min(100, value))}%`;
       bar.appendChild(fill);
       row.append(dt, dd, bar);

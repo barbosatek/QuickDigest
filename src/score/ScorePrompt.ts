@@ -39,7 +39,7 @@ Return ONLY a single valid JSON object (no markdown fences, no commentary, no <t
   "isSatire": false,
   "isVendorOrProductPromo": false,
   "titleVerdict": "accurate" | "punchy-but-fair" | "exaggerated" | "clickbait" | "satire",
-  "titleCheck": "One crisp sentence confirming how the body backs up the title, OR debunking the gap between the title's promise and what the body actually delivers.",
+  "titleCheck": "One crisp sentence explaining WHY the headline earned its headlineAlignment score — stating what the title promises vs. what the body actually proves or omits.",
   "evidenceTier": "strong-primary" | "moderate-or-secondary" | "weak-or-unverified" | "deceptive-or-filler",
   "headlineTier": "accurate" | "slightly-punchy" | "overstated-unproven" | "deceptive-clickbait",
   "summary": "1-2 sentence overall assessment of substance vs framing.",
@@ -53,7 +53,7 @@ Return ONLY a single valid JSON object (no markdown fences, no commentary, no <t
 Strict Calibration Rules:
 1. SATIRE FIRST: Check URL and body for parody/satire before anything else. Satire publications (The Onion, Hard Drive, Babylon Bee, McSweeney's) or deadpan absurd premises with mocking fake quotes MUST set isSatire: true, isVendorOrProductPromo: false, titleVerdict: "satire", and overall 50-62. Never mark satire as clickbait.
 2. TITLE VERDICT CONSISTENCY: If the body delivers on a dramatic or playful headline, use titleVerdict: "punchy-but-fair" (not "clickbait"). Use "exaggerated" if the title overstates the body. Use "clickbait" ONLY when the title makes a false promise, withholds the point, or baits-and-switches.
-3. VENDOR PROMOS: Check the entire article including ending CTAs. Product launches, company announcements, affiliate listicles, or posts pitching the author's own tool/SaaS MUST set isVendorOrProductPromo: true.
+3. VENDOR PROMOS (NO FALSE POSITIVES): Set isVendorOrProductPromo: true ONLY when the author/company is promoting its OWN commercial product, paid SaaS, affiliate links, or signup/pricing CTA. Neutral third-party news, open-source deployment guides, or tutorials that simply mention tools or models (e.g., llama.cpp, Qwen, Docker) MUST set isVendorOrProductPromo: false.
 4. EVIDENCE CALIBRATION: 80-95 primary benchmarks/data/code specifics; 55-74 practical advice/personal essays/vendor launches without independent benchmarks; 25-49 generic listicles/self-promo pitches; 0-24 pure filler or bait-and-switch.
 5. Bands: 75-100 High signal, 50-74 Mixed / Opinion / Satire, 25-49 Weak / Fluff, 0-24 Likely clickbait.`;
 
@@ -301,20 +301,38 @@ function parseScoreObject(
 
   let floor = 0;
   let ceiling = 100;
+  let appliedCapLabel: string | null = null;
   if (isSatire) {
     floor = 50;
     ceiling = 62;
+    appliedCapLabel = "Satire/parody protection (50–62 band)";
   } else if (isClickbaitHeadline) {
     ceiling = 24;
+    appliedCapLabel = "Clickbait or deceptive headline (max 24)";
   } else if (evidenceSpecificity < 50 || (headlineAlignment < 50 && evidenceSpecificity < 70)) {
     ceiling = 49;
+    appliedCapLabel =
+      evidenceSpecificity < 50
+        ? "Weak or unverified evidence (<50/100, max 49)"
+        : "Weak headline alignment and moderate evidence (max 49)";
   } else if (obj.isVendorOrProductPromo === true) {
     ceiling = evidenceSpecificity >= 80 ? 68 : 45;
+    appliedCapLabel =
+      evidenceSpecificity >= 80
+        ? "Vendor or product promotion with technical detail (max 68)"
+        : "Vendor or product promotion without strong primary evidence (max 45)";
   } else if (evidenceSpecificity < 75) {
     ceiling = 72;
+    appliedCapLabel = "Evidence specificity below 75/100 (max 72)";
   }
 
   const overall = Math.max(floor, Math.min(baseOverall, ceiling));
+  let capReason: string | null = null;
+  if (appliedCapLabel && (overall < baseOverall || overall > baseOverall)) {
+    capReason = `Adjusted from ${weightedOverall}/100 to ${overall}/100: ${appliedCapLabel}.`;
+  } else if (explicitOverall !== null && explicitOverall < weightedOverall) {
+    capReason = `Overall ${overall}/100 reflects model judgment below the ${weightedOverall}/100 weighted bar average.`;
+  }
   const titleVerdict = normalizeTitleVerdict(
     obj.titleVerdict,
     isSatire,
@@ -332,9 +350,11 @@ function parseScoreObject(
 
   return {
     overall,
+    weightedOverall,
     verdict: verdictForScore(overall),
     titleVerdict,
     titleCheck,
+    capReason,
     dimensions: {
       headlineAlignment,
       evidenceSpecificity,

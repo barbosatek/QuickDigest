@@ -213,9 +213,11 @@ describe("SidePanelState", () => {
     expect(state.getChatSession()).not.toBeNull();
     state.setScore({
       overall: 85,
+      weightedOverall: 85,
       verdict: "high-signal",
       titleVerdict: "accurate",
       titleCheck: "Title matches primary data.",
+      capReason: null,
       dimensions: { headlineAlignment: 85, evidenceSpecificity: 85, reasoningBalance: 85 },
       summary: "Strong",
       signals: ["Primary data"],

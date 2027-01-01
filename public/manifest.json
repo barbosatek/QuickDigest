@@ -1,0 +1,54 @@
+{
+  "manifest_version": 3,
+  "name": "QuickDigest",
+  "short_name": "QuickDigest",
+  "description": "Summarize any article, score argument substance, ask follow-up questions, hand off YouTube videos to Gemini, and read aloud in Chrome's side panel.",
+  "version": "1.0.0",
+  "minimum_chrome_version": "138",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": [
+    "sidePanel",
+    "scripting",
+    "tabs",
+    "activeTab",
+    "storage",
+    "contextMenus",
+    "localNetworkAccess"
+  ],
+  "host_permissions": [
+    "https://medium.com/*",
+    "https://*.medium.com/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "options_ui": {
+    "page": "options/index.html",
+    "open_in_tab": true
+  },
+  "action": {
+    "default_title": "Open QuickDigest for this tab",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+D",
+        "mac": "Alt+Shift+D"
+      },
+      "description": "Toggle QuickDigest for the current tab"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  }
+}

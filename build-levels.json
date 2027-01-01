@@ -1,0 +1,25 @@
+{
+  "unit": {
+    "name": "Unit",
+    "command": "pnpm test:unit",
+    "required": true
+  },
+  "levels": [
+    {
+      "name": "Integration",
+      "command": "pnpm test:integration",
+      "required": true
+    },
+    {
+      "name": "Browser",
+      "command": "pnpm test:browser",
+      "required": true
+    },
+    {
+      "name": "Evals",
+      "command": "pnpm test:evals",
+      "required": true
+    }
+  ],
+  "buildCommand": "pnpm compile"
+}

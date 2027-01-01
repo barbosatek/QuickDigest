@@ -1,6 +1,6 @@
 # ADR-0003: Stateless Native Messaging Host for Apple Intelligence
 
-- **Status:** Accepted
+- **Status:** Deprecated (Apple Intelligence removed from v1.0 scope; Chrome on-device and Custom OpenAI-compatible endpoints are supported)
 - **Date:** 2026-12-31
 
 ## Context

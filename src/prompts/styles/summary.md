@@ -2,19 +2,19 @@
 id: summary
 label: Summary
 chromeType: tldr
-description: a structured executive brief preserving core thesis, evidence, exact metrics, and caveats
+description: the deepest length-scaled executive brief preserving full argument flow, evidence, exact metrics, and caveats
 outputNoun: the summary
 unit: share
-articleTask: "Write a structured Summary of the article above (at most {length}) using ### Core Thesis (1–2 sentences), ### Key Points & Evidence (dense bullets with bold lead-ins), and ### Caveats & Bottom Line (2–3 sentences)."
-videoTask: "Write a structured Summary of the video (at most {length}) using ### Core Thesis, ### Key Points & Evidence, and ### Caveats & Bottom Line."
-withoutWordLimitArticleTask: "Write a structured Summary of the article above ({length}) using ### Core Thesis, ### Key Points & Evidence (dense bullets with bold lead-ins), and ### Caveats & Bottom Line."
-withoutWordLimitVideoTask: "Write a structured Summary of the video ({length}) using ### Core Thesis, ### Key Points & Evidence, and ### Caveats & Bottom Line."
+lengthRules: { short: "Keep Short strictly between 65 and 115 words in ONE plain paragraph with zero headings and zero bullets.", medium: "Target 260–360 words across the 3 ### sections (6–7 dense bullets in Key Points & Evidence) with concrete metrics and bold lead-ins.", long: "Target 540–780 words across the 3 ### sections with thorough section-by-section detail, exact numbers, comparisons, and caveats." }
+articleTask: "Write a Summary of the article above: target about {length}."
+videoTask: "Write a Summary of the video: target about {length}."
+withoutWordLimitArticleTask: "Write a Summary of the article above: {length}."
+withoutWordLimitVideoTask: "Write a Summary of the video: {length}."
 extraRulesArticle:
-  - "Cover the full arc (beginning, middle, and end) and include every item from any numbered list."
   - "Copy exact numbers, units (minutes vs seconds), prices, and entity attributions accurately."
 extraRulesVideo:
   - "Preserve concrete facts, numbers, and key arguments in order."
 ---
-- Start directly with `### Core Thesis` (no meta-talk like "This {source}" or "The author").
+- Write directly with zero meta-talk ("This {source} discusses", "The author explains").
 - Explicitly note if the {source} is satire, parody, or sarcastic humor.
-- Paraphrase concisely and keep distinct systems or tools strictly separate.
+- Keep distinct named systems, tools, and metrics strictly separate.

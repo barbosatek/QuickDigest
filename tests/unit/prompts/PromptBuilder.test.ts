@@ -158,10 +158,40 @@ describe("PromptBuilder", () => {
       wordLimit: true,
     });
 
-    // Assert: 200 * 0.1 = 20 -> clamped to 50; 2000 * 0.35 = 700 -> capped at 500
-    expect(shortRes).toContain("50 words, in one paragraph");
-    expect(longRes).toContain("500 words, in four to six paragraphs");
-    expect(longRes).toContain("300 words or more");
+    // Assert: 200 * 0.08 = 16 -> clamped to 50; 2000 * 0.5 = 1000 -> capped at 800
+    expect(shortRes).toContain("50 words, in one tight paragraph of 3–4 sentences");
+    expect(longRes).toContain("800 words, in ### Core Thesis (2–3 sentences)");
+    expect(longRes).toContain("150 words");
+  });
+
+  it("BuildSummaryPrompt_ShortMediumLongAcrossAllStyles_ProduceDistinctLengthDirectives", () => {
+    // Arrange
+    const article: Article = {
+      ...SAMPLE_ARTICLE,
+      paragraphs: [Array(1200).fill("benchmark").join(" ")],
+    };
+
+    // Act & Assert
+    for (const type of STYLE_ORDER) {
+      const shortPrompt = buildSummaryPrompt(DEFAULT_SUMMARY_TEMPLATE, article, {
+        type,
+        length: "short",
+        wordLimit: true,
+      });
+      const mediumPrompt = buildSummaryPrompt(DEFAULT_SUMMARY_TEMPLATE, article, {
+        type,
+        length: "medium",
+        wordLimit: true,
+      });
+      const longPrompt = buildSummaryPrompt(DEFAULT_SUMMARY_TEMPLATE, article, {
+        type,
+        length: "long",
+        wordLimit: true,
+      });
+      expect(shortPrompt).not.toBe(mediumPrompt);
+      expect(mediumPrompt).not.toBe(longPrompt);
+      expect(shortPrompt).not.toBe(longPrompt);
+    }
   });
 
   it("BuildSummaryPrompt_PreviewAndCondensed_InsertsNotesInFixedOrder", () => {
@@ -187,7 +217,7 @@ describe("PromptBuilder", () => {
     const condensedIdx = withPlaceholder.indexOf("section-by-section condensed");
     expect(previewIdx).toBeGreaterThan(-1);
     expect(condensedIdx).toBeGreaterThan(previewIdx);
-    expect(withoutInstructions).toContain("TL;DR brief");
+    expect(withoutInstructions).toContain("fastest executive flash");
     expect(withoutInstructions).toContain("short");
     expect(withoutInstructions.indexOf("Only a preview")).toBeLessThan(
       withoutInstructions.indexOf("ASD-STE100"),

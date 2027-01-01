@@ -2,19 +2,19 @@
 id: key-points
 label: Key points
 chromeType: key-points
-description: a scannable bulleted list of the key points with bold anchors
+description: a punchy, scannable bulleted list with bold anchors (more compact than Summary)
 outputNoun: the list
 unit: key-points
-sizes: { short: 4, medium: 6, long: 8 }
-articleTask: "Summarize the article above using ### Main Takeaway (1 bullet), ### Key Points ({length} bullets), and ### Caveats & Conclusion (1–2 bullets)."
-videoTask: "Summarize the video using ### Main Takeaway (1 bullet), ### Key Points ({length} bullets), and ### Caveats & Conclusion (1–2 bullets)."
+sizes: { short: 3, medium: 6, long: 10 }
+lengthRules: { short: "Target 55–85 words total: keep each of the 3 bullets to 1 very short sentence (15–25 words each).", medium: "Target 155–220 words total: write 1–2 crisp sentences per bullet (25–35 words each) covering the core mechanisms, key metrics, and main caveat.", long: "Target 320–420 words total: write 2 full sentences per bullet (30–40 words each) covering every major section, benchmark, price/number, named example, and caveat." }
+articleTask: "Summarize the article above as a Markdown bulleted list of EXACTLY {length} key points."
+videoTask: "Summarize the video as a Markdown bulleted list of EXACTLY {length} key points."
 extraRulesArticle:
-  - "Cover the entire article from start to finish (including late benchmarks, prices, and every item in any numbered list)."
   - "Keep exact numbers, units (minutes vs seconds), names, and results; never conflate distinct systems or tools."
 extraRulesVideo:
   - "Keep concrete facts: numbers, names, results, and what is shown on screen."
 ---
-- Start directly with `### Main Takeaway` (no meta-talk like "This {source}" or "The author").
 - Start every bullet with a bold 2–5 word anchor (`- **Anchor:** Claim and concrete evidence.`).
-- If the {source} is satire or humor, note that in the first bullet so jokes are not stated as literal fact.
-- Put one focused idea in each bullet in one or two crisp sentences. Do not nest bullets.
+- Make bullet 1 the main thesis or result (if satire or humor, note it in bullet 1).
+- Make the final bullet the main caveat, trade-off, or closing takeaway.
+- Never use meta-talk ("This {source}", "The author"). Do not nest bullets.

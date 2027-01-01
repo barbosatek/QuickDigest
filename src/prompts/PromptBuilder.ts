@@ -48,6 +48,7 @@ export interface StylePiece {
   videoTask: string;
   withoutWordLimitArticleTask?: string;
   withoutWordLimitVideoTask?: string;
+  lengthRules?: Record<SummaryLength, string>;
   extraRulesArticle: string[];
   extraRulesVideo: string[];
   rules: string[];
@@ -171,6 +172,9 @@ function loadStylePiece(raw: string, source: string): StylePiece {
     videoTask: expectString(data, "videoTask", source),
     withoutWordLimitArticleTask: withoutArticle,
     withoutWordLimitVideoTask: withoutVideo,
+    lengthRules: data.lengthRules
+      ? expectLengthStringMap(data, "lengthRules", source)
+      : undefined,
     extraRulesArticle: optionalStringArray(data, "extraRulesArticle"),
     extraRulesVideo: optionalStringArray(data, "extraRulesVideo"),
     rules: parseBulletRules(body),
@@ -456,6 +460,9 @@ export function renderStyleBlock(params: {
     }
   }
 
+  if (piece.lengthRules) {
+    rules.push(renderTemplate(piece.lengthRules[length], { source }));
+  }
   for (const r of piece.rules) {
     rules.push(renderTemplate(r, { source }));
   }

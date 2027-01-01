@@ -11,6 +11,7 @@ import {
   nonEmptyGrader,
   noUnexpandedPlaceholdersGrader,
   steComplianceGrader,
+  wordCountGrader,
 } from "../framework/Graders";
 
 const SAMPLE_ARTICLE: Article = {
@@ -28,15 +29,35 @@ export function createSummarySuite(): EvalSuite {
   const cases: EvalCase[] = [];
   const lengths: SummaryLength[] = ["short", "medium", "long"];
 
-  // 4 styles x 3 lengths = 12 baseline cases
+  // 4 styles x 3 lengths = 12 baseline cases with verified length-differentiation graders
   for (const type of STYLE_ORDER) {
     for (const length of lengths) {
       const graders = [nonEmptyGrader(), noUnexpandedPlaceholdersGrader()];
       if (type === "key-points") {
-        const expected = length === "short" ? 4 : length === "medium" ? 6 : 8;
+        const expected = length === "short" ? 3 : length === "medium" ? 6 : 10;
         graders.push(markdownStyleGrader("bullets", expected));
+      } else if (type === "summary") {
+        if (length === "short") {
+          graders.push(markdownStyleGrader("prose"), wordCountGrader({ min: 65, max: 150 }));
+        } else if (length === "medium") {
+          graders.push(wordCountGrader({ min: 220, max: 485 }));
+        } else {
+          graders.push(wordCountGrader({ min: 425, max: 980 }));
+        }
+      } else if (type === "tldr") {
+        if (length === "short") {
+          graders.push(wordCountGrader({ min: 25, max: 80 }));
+        } else if (length === "medium") {
+          graders.push(wordCountGrader({ min: 85, max: 200 }));
+        } else {
+          graders.push(wordCountGrader({ min: 170, max: 350 }));
+        }
+      } else if (length === "short") {
+        graders.push(markdownStyleGrader("bullets"), wordCountGrader({ min: 60, max: 150 }));
+      } else if (length === "medium") {
+        graders.push(markdownStyleGrader("bullets"), wordCountGrader({ min: 155, max: 350 }));
       } else {
-        graders.push(markdownStyleGrader("prose"));
+        graders.push(markdownStyleGrader("bullets"), wordCountGrader({ min: 290, max: 630 }));
       }
       cases.push({
         id: `${type}-${length}`,

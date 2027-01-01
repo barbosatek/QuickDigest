@@ -146,6 +146,10 @@ function renderScore(
   card.hidden = false;
   card.dataset.verdict = score ? score.verdict : "neutral";
   byId("score-overall").textContent = score ? `${score.overall}/100` : "Pending";
+  const overallBar = byId("score-overall-bar");
+  const overallFill = byId("score-overall-fill");
+  overallBar.hidden = !score;
+  overallFill.style.width = score ? `${Math.max(0, Math.min(100, score.overall))}%` : "0%";
   const verdictEl = byId("score-verdict");
   verdictEl.textContent = score ? verdictLabel(score.verdict) : "";
   verdictEl.hidden = !score;

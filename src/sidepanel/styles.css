@@ -372,6 +372,40 @@ button.full-width {
   color: var(--danger-text);
 }
 
+.overall-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  overflow: hidden;
+}
+
+.overall-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.25s ease;
+}
+
+.score-card[data-verdict="high-signal"] .overall-fill,
+.score-card[data-verdict="high-signal"] .dim-fill {
+  background: var(--success-text);
+}
+
+.score-card[data-verdict="mixed"] .overall-fill,
+.score-card[data-verdict="mixed"] .dim-fill {
+  background: var(--warn-text);
+}
+
+.score-card[data-verdict="low-signal"] .overall-fill,
+.score-card[data-verdict="low-signal"] .dim-fill {
+  background: var(--orange-text);
+}
+
+.score-card[data-verdict="clickbait"] .overall-fill,
+.score-card[data-verdict="clickbait"] .dim-fill {
+  background: var(--danger-text);
+}
+
 .score-summary {
   margin: 0;
   font-size: 13px;

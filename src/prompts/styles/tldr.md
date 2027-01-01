@@ -2,15 +2,16 @@
 id: tldr
 label: TL;DR
 chromeType: tldr
-description: an ultra-dense TL;DR brief with bottom line, core breakdown, key data, and takeaway
+description: the fastest executive flash scaled strictly to 2, 5, or 12 sentences
 outputNoun: the TL;DR brief
 unit: sentences
-sizes: { short: 3, medium: 5, long: 7 }
-articleTask: "Write a high-recall TL;DR of the article above in about {length}, starting with **Bottom line:** followed by compact bullets for **Core breakdown:**, **Key data & specifics:**, and **Caveats & takeaway:**."
-videoTask: "Write a high-recall TL;DR of the video in about {length}, starting with **Bottom line:** followed by compact bullets for **Core breakdown:**, **Key data & specifics:**, and **Caveats & takeaway:**."
+sizes: { short: 2, medium: 5, long: 12 }
+lengthRules: { short: "Target 40–60 words total: ultra-crisp Bottom line plus 1 key proof sentence. Stop after 2 sentences.", medium: "Target 115–155 words total: Bottom line plus main mechanisms, key numbers, and 1 caveat across 5 tight sentences.", long: "Target 235–300 words total: thorough 12-sentence prose brief covering the thesis, all major mechanisms/metrics, named examples, trade-offs, and closing takeaway." }
+articleTask: "Write a TL;DR of the article above in EXACTLY {length} (start directly with **Bottom line:**, plain prose with no headings)."
+videoTask: "Write a TL;DR of the video in EXACTLY {length} (start directly with **Bottom line:**, plain prose with no headings)."
 extraRulesArticle:
-  - "Cover the full article (intro, middle, and ending) and keep exact numbers, units, prices, and named items."
-  - "If the article is satire or humor, explicitly label it in the Bottom line."
+  - "Keep exact numbers, units (minutes vs seconds), and names from the article."
+  - "If the article is satire or humor, explicitly label it in the first sentence."
 extraRulesVideo:
   - "Keep concrete facts, numbers, and what is shown on screen."
 ---

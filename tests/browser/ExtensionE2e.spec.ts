@@ -176,8 +176,11 @@ test.describe("QuickDigest MV3 Chrome Extension Browser E2E", () => {
       );
       expect(xssTriggered).toBeUndefined();
 
-      // Assert: Article Signal Score computed and rendered with Title Reality Check + all 3 dimensions
+      // Assert: Article Signal Score computed and rendered with Title Reality Check + overall bar + all 3 dimensions
+      await expect(sidePanel.locator("#score-card")).toHaveAttribute("data-verdict", "high-signal");
       await expect(sidePanel.locator("#score-overall")).toContainText("88/100");
+      await expect(sidePanel.locator("#score-overall-bar")).toBeVisible();
+      await expect(sidePanel.locator("#score-overall-fill")).toHaveAttribute("style", /width:\s*88%/);
       await expect(sidePanel.locator("#score-verdict")).toContainText("High signal");
       await expect(sidePanel.locator("#score-title-check-box")).toBeVisible();
       await expect(sidePanel.locator("#score-title-verdict")).toContainText("Title confirmed");

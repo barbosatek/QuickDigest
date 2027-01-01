@@ -1,7 +1,7 @@
 ---
 id: structural
-summarySizes: { short: "a few sentences with only the main points", medium: "a few paragraphs with the main points and the most important details", long: "a detailed version that keeps most of the substance and drops only repetition and asides" }
+summarySizes: { short: "one tight paragraph of 80–130 words with NO headings (core thesis and 2–3 essential facts only)", medium: "a rich structured brief of 260–420 words using ### Core Thesis, ### Key Points & Evidence (6–8 dense bullets/paragraphs), and ### Caveats & Bottom Line", long: "a deep condensation of 500–850 words using ### Core Thesis, ### Detailed Breakdown & Evidence (9–14 thorough bullets/paragraphs covering every major section, metric, and example), and ### Caveats, Trade-offs & Conclusion" }
 legacyLabels: { short: "short", medium: "moderately detailed", long: "detailed" }
-articleOrderRule: "Keep the article's order. For a long version, you may keep its section headings as \"##\" headings."
-videoOrderRule: "Follow the video's order. For a long version, you may use its chapters as \"##\" headings."
+articleOrderRule: "Follow the article's order and clearly separate Short (brief snapshot), Medium (rich structured brief), and Long (deep comprehensive condensation)."
+videoOrderRule: "Follow the video's order and clearly separate Short (brief snapshot), Medium (rich structured brief), and Long (deep comprehensive condensation)."
 ---

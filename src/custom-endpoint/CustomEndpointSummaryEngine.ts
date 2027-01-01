@@ -23,7 +23,9 @@ export class CustomEndpointSummaryEngine implements SummaryEngine {
     const markdown = await streamChatCompletion({
       endpoint: this.endpoint,
       messages: [{ role: "user", content: prompt }],
-      onText: (text) => progress.onText(text),
+      onText: (text) => {
+        progress.onText(text);
+      },
       onRetry: (attempt, delayMs, status) => {
         progress.onStatus(
           `Endpoint returned ${status}; retrying (${attempt}) in ${(delayMs / 1000).toFixed(1)}s…`,

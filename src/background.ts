@@ -20,7 +20,9 @@ const host: BackgroundHost = {
     typeof sidePanelApi.close === "function" ? (opts) => sidePanelApi.close!(opts) : undefined,
   removeAllContextMenus: () =>
     new Promise((resolve) => {
-      chrome.contextMenus.removeAll(() => resolve());
+      chrome.contextMenus.removeAll(() => {
+        resolve();
+      });
     }),
   createContextMenu: (opts) => {
     chrome.contextMenus.create({
@@ -78,7 +80,9 @@ chrome.runtime.onConnect.addListener((port) => {
 
   if (port.name === "quickdigest:speech-stream") {
     const abortController = new AbortController();
-    port.onDisconnect.addListener(() => abortController.abort());
+    port.onDisconnect.addListener(() => {
+      abortController.abort();
+    });
     port.onMessage.addListener(
       async (msg: {
         type?: string;
@@ -100,12 +104,16 @@ chrome.runtime.onConnect.addListener((port) => {
             return;
           }
           const reader = response.body.getReader();
-          while (true) {
-            const { value, done } = await reader.read();
-            if (done) break;
-            if (value && value.length > 0) {
-              port.postMessage({ type: "chunk", data: bytesToBase64(value) });
+          try {
+            while (true) {
+              const { value, done } = await reader.read();
+              if (done) break;
+              if (value && value.length > 0) {
+                port.postMessage({ type: "chunk", data: bytesToBase64(value) });
+              }
             }
+          } finally {
+            reader.releaseLock();
           }
           port.postMessage({ type: "done" });
         } catch (error) {
@@ -127,7 +135,9 @@ chrome.runtime.onConnect.addListener((port) => {
   // Fix B8: Cancellable Gemini handoff port with live status forwarding.
   if (port.name === "quickdigest:gemini-handoff") {
     const abortController = new AbortController();
-    port.onDisconnect.addListener(() => abortController.abort());
+    port.onDisconnect.addListener(() => {
+      abortController.abort();
+    });
     port.onMessage.addListener(async (msg: { type?: string; prompt?: string }) => {
       if (msg.type !== "start" || !msg.prompt) return;
       try {
@@ -171,9 +181,9 @@ chrome.runtime.onMessage.addListener((message: Record<string, unknown>, _sender,
   }
 
   if (message.type === "quickdigest:speech-fetch") {
-    void controller
-      .handleSpeechFetch(message.request as SpeechFetchRequest)
-      .then((res) => sendResponse(res));
+    void controller.handleSpeechFetch(message.request as SpeechFetchRequest).then((res) => {
+      sendResponse(res);
+    });
     return true;
   }
 

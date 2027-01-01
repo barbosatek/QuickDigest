@@ -44,7 +44,9 @@ export class CustomEndpointChatEngine implements ChatEngine {
         const answer = await streamChatCompletion({
           endpoint,
           messages: [...history, userMessage],
-          onText: (text) => progress.onText(text),
+          onText: (text) => {
+            progress.onText(text);
+          },
           onRetry: (attempt, delayMs, status) => {
             progress.onStatus(
               `Endpoint returned ${status}; retrying (${attempt}) in ${(delayMs / 1000).toFixed(1)}s…`,

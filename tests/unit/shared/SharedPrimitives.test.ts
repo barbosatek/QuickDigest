@@ -7,6 +7,7 @@ import {
   setDebugMode,
 } from "../../../src/shared/DebugLog";
 import { pageKey } from "../../../src/shared/PageKey";
+import { chunkWordByCodePoints, sliceCodePoints } from "../../../src/shared/TextUtils";
 import { UserFacingError } from "../../../src/shared/UserFacingError";
 
 describe("UserFacingError", () => {
@@ -105,5 +106,17 @@ describe("DebugLog", () => {
 
     // Assert
     expect(getDebugLines()).toEqual([]);
+  });
+});
+
+describe("TextUtils", () => {
+  it("SliceAndChunkCodePoints_SurrogatePairEmojis_NeverSplitsUtf16Pairs", () => {
+    // Arrange
+    const emojis = "😀🚀🔥✨";
+
+    // Act & Assert
+    expect(sliceCodePoints(emojis, 0, 2)).toBe("😀🚀");
+    expect(chunkWordByCodePoints(emojis, 2)).toEqual(["😀🚀", "🔥✨"]);
+    expect(chunkWordByCodePoints(emojis, 0)).toEqual([]);
   });
 });

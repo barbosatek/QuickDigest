@@ -24,7 +24,10 @@ export class CustomEndpointScoreEngine implements ArticleScoreEngine {
         endpoint: this.endpoint,
         messages,
         temperature,
-        onText: () => undefined,
+        stream: false,
+        onText: () => {
+          // Non-streaming JSON response; parsed once complete.
+        },
         signal,
         fetchImpl: this.fetchImpl,
       });

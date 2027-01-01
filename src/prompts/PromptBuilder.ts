@@ -350,11 +350,16 @@ export function withWritingRules(
   prompt: string,
   simplifiedEnglish?: boolean,
   summaryLanguage: SummaryLanguage = "en",
+  source: "article" | "video" = "article",
 ): string {
   if (!simplifiedEnglish || summaryLanguage === "auto") {
     return prompt.trim();
   }
-  return `${prompt.trim()}\n\n${STE_INSTRUCTIONS}`;
+  const rules =
+    source === "video"
+      ? STE_INSTRUCTIONS.replace(/\bthe article\b/gi, "the video")
+      : STE_INSTRUCTIONS;
+  return `${prompt.trim()}\n\n${rules}`;
 }
 
 export function articleTemplateValues(article: Article): {
@@ -517,7 +522,7 @@ export function assemblePrompt(input: AssemblePromptInput): string {
       rendered = `${rendered}\n\n${notes.join("\n")}`;
     }
 
-    return withWritingRules(rendered, input.simplifiedEnglish, summaryLanguage);
+    return withWritingRules(rendered, input.simplifiedEnglish, summaryLanguage, "article");
   }
 
   const styleBlock = renderStyleBlock({
@@ -538,7 +543,7 @@ export function assemblePrompt(input: AssemblePromptInput): string {
     length: STRUCTURAL_SIZE_PIECE.legacyLabels[input.length],
   }).trim();
 
-  return withWritingRules(rendered, input.simplifiedEnglish, summaryLanguage);
+  return withWritingRules(rendered, input.simplifiedEnglish, summaryLanguage, "video");
 }
 
 export function buildSummaryPrompt(

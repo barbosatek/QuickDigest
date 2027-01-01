@@ -4,6 +4,7 @@ import { UserFacingError } from "../../../src/shared/UserFacingError";
 import { chunkText } from "../../../src/speech/ChunkText";
 import {
   EndpointSpeechPlayer,
+  chromeRuntimeSpeechFetch,
   type AudioContextLike,
   type SpeechStreamTransport,
 } from "../../../src/speech/EndpointSpeechPlayer";
@@ -110,6 +111,8 @@ describe("WebSpeechPlayer", () => {
     // Assert
     expect(errors).toHaveLength(1);
     expect(player.state).toBe("idle");
+    expect(synth.speak).toHaveBeenCalledTimes(2);
+    expect(synth.cancel).toHaveBeenCalled();
     player.dispose();
   });
 
@@ -494,5 +497,43 @@ describe("speechPlayerFor", () => {
         { hasOriginPermission: async () => false },
       ),
     ).rejects.toThrow(UserFacingError);
+  });
+
+  it("ChromeRuntimeSpeechFetch_ValidSwResponseAndAbort_RoutesViaQuickdigestSpeechFetch", async () => {
+    // Arrange
+    const sendMessage = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      contentType: "audio/mpeg",
+      bodyBase64: "AQID",
+    });
+    const swFetch = chromeRuntimeSpeechFetch(sendMessage);
+
+    // Act
+    const response = await swFetch("http://127.0.0.1:8880/v1/audio/speech", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: '{"input":"hi"}',
+      signal: new AbortController().signal,
+    });
+    const bytes = new Uint8Array(await response.arrayBuffer());
+
+    // Assert
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    expect(sendMessage).toHaveBeenCalledWith({
+      type: "quickdigest:speech-fetch",
+      request: {
+        url: "http://127.0.0.1:8880/v1/audio/speech",
+        headers: { "Content-Type": "application/json" },
+        body: '{"input":"hi"}',
+      },
+    });
+    expect(Array.from(bytes)).toEqual([1, 2, 3]);
+
+    const aborted = new AbortController();
+    aborted.abort();
+    await expect(
+      swFetch("http://127.0.0.1:8880/v1/audio/speech", { signal: aborted.signal }),
+    ).rejects.toMatchObject({ name: "AbortError" });
   });
 });

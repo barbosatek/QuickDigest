@@ -182,10 +182,65 @@ describe("ChromeSummaryEngine", () => {
 
     // Assert
     expect(result.markdown).toBe("Prose summary");
+    expect(runtime.languageModel?.availability).toHaveBeenCalledTimes(1);
+    expect(runtime.summarizer?.availability).toHaveBeenCalledTimes(1);
+    expect(createSummarizer).toHaveBeenCalledTimes(1);
     expect(createSummarizer).toHaveBeenCalledWith(
       expect.objectContaining({ type: "tldr", length: "medium", format: "markdown" }),
     );
+    expect(summarizeStreaming).toHaveBeenCalledTimes(1);
     expect(destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it("ChromeSummaryEngine_SummarizerFallbackExceedsQuota_CondensesSectionsBeforeFinalSummary", async () => {
+    // Arrange
+    const longArticle: Article = {
+      title: "Long Fallback Story",
+      author: "Ada",
+      paragraphs: Array.from({ length: 12 }, (_, i) => `Section ${i} `.repeat(45)),
+      isPreview: false,
+    };
+    const destroys: number[] = [];
+    let sessionId = 0;
+    const createSummarizer = vi.fn().mockImplementation(async () => {
+      const id = ++sessionId;
+      return {
+        inputQuota: 400,
+        measureInputUsage: vi
+          .fn()
+          .mockImplementation(async (text: string) => (text.length > 500 ? 1000 : 100)),
+        summarizeStreaming: vi.fn().mockImplementation(function () {
+          return (async function* () {
+            yield id === 1 ? "Final condensed summary" : `Short section ${id}`;
+          })();
+        }),
+        summarize: vi.fn(),
+        destroy: vi.fn(() => {
+          destroys.push(id);
+        }),
+      };
+    });
+    const engine = new ChromeSummaryEngine(DEFAULT_SUMMARY_TEMPLATE, {
+      summarizer: {
+        availability: vi.fn().mockResolvedValue("available"),
+        create: createSummarizer,
+      },
+    });
+    const { progress } = makeProgress();
+
+    // Act
+    const result = await engine.summarize(
+      longArticle,
+      { type: "tldr", length: "short" },
+      progress,
+      new AbortController().signal,
+    );
+
+    // Assert
+    expect(result.condensed).toBe(true);
+    expect(result.markdown).toBe("Final condensed summary");
+    expect(createSummarizer.mock.calls.length).toBeGreaterThanOrEqual(3);
+    expect(destroys.length).toBe(createSummarizer.mock.calls.length);
   });
 
   it("ChromeSummaryEngine_SummarizerAvailabilityThrowsOrMissingApis_ThrowsUserFacingError", async () => {
@@ -257,5 +312,10 @@ describe("CustomEndpointSummaryEngine", () => {
       condensed: false,
     });
     expect(texts).toEqual(["Done"]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://127.0.0.1:11434/v1/chat/completions",
+      expect.objectContaining({ method: "POST" }),
+    );
   });
 });

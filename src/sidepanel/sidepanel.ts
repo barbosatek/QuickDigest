@@ -13,7 +13,7 @@ import {
   type ProviderId,
   type SpeechProviderId,
 } from "../settings/Settings";
-import { setDebugMode } from "../shared/DebugLog";
+import { onDebugLog, setDebugMode } from "../shared/DebugLog";
 import { pageKey } from "../shared/PageKey";
 import { UserFacingError } from "../shared/UserFacingError";
 import { PANEL_PORT_PREFIX, panelIntentKey, type PanelIntent } from "../shell/BackgroundController";
@@ -21,6 +21,7 @@ import { speechPlayerFor } from "../speech/SpeechFactory";
 import type { SpeechPlayer } from "../speech/SpeechPlayer";
 import { markdownToSpeechText } from "../speech/SpeechText";
 import { loadCachedDigest, saveCachedDigest } from "../storage/DigestCache";
+import { defaultChromeAiRuntime } from "../summarize/ChromeSummaryEngine";
 import type { SummaryLength, SummaryType } from "../summarize/SummaryTypes";
 import { isYouTubeVideoUrl } from "../youtube/YouTubeUrl";
 import { renderSafeMarkdown, userFacingMessage } from "./MarkdownRenderer";
@@ -34,6 +35,8 @@ function byId<T extends HTMLElement>(id: string): T {
 
 let tabId = -1;
 let shownPageKey = "";
+let currentTabUrl = "";
+let currentTabTitle = "";
 let state: SidePanelState;
 let speechPlayer: SpeechPlayer | null = null;
 let speechTimer: ReturnType<typeof setInterval> | null = null;
@@ -63,6 +66,16 @@ function syncControlsFromState(): void {
   byId<HTMLSelectElement>("summary-length").value = opts.length;
   byId<HTMLInputElement>("word-limit").checked = opts.wordLimit ?? true;
   byId<HTMLInputElement>("ste-toggle").checked = Boolean(opts.simplifiedEnglish);
+  byId<HTMLSelectElement>("speech-rate").value = String(state.currentSettings.rate);
+}
+
+function refreshYouTubePreview(): void {
+  if (state.mode !== "youtube") return;
+  byId("youtube-prompt-text").textContent = buildVideoPrompt(
+    state.currentSettings.videoTemplate,
+    { url: currentTabUrl, title: currentTabTitle },
+    { ...state.summaryOptions, includeRating: state.currentSettings.showArticleScore },
+  );
 }
 
 function renderScore(
@@ -80,6 +93,22 @@ function renderScore(
   byId("score-overall").textContent = score ? `${score.overall}/100` : "Article Signal Score";
   byId("score-verdict").textContent = score ? verdictLabel(score.verdict) : "";
   byId("score-summary").textContent = score ? score.summary : (note ?? "");
+  const dimsEl = byId("score-dimensions");
+  dimsEl.innerHTML = "";
+  if (score) {
+    const dims: Array<[string, number]> = [
+      ["Headline alignment", score.dimensions.headlineAlignment],
+      ["Evidence specificity", score.dimensions.evidenceSpecificity],
+      ["Reasoning balance", score.dimensions.reasoningBalance],
+    ];
+    for (const [label, value] of dims) {
+      const dt = document.createElement("dt");
+      dt.textContent = label;
+      const dd = document.createElement("dd");
+      dd.textContent = `${value}/100`;
+      dimsEl.append(dt, dd);
+    }
+  }
   const list = byId("score-signals");
   list.innerHTML = "";
   for (const sig of score?.signals ?? []) {
@@ -135,23 +164,36 @@ function renderVisibility(): void {
   byId<HTMLSelectElement>("speech-source").hidden = isSelectionAudio;
   byId("preview-banner").hidden = !(isDigest && state.digest?.article.isPreview);
 
+  const activeKind = state.activeRunKind;
   const sumBtn = byId<HTMLButtonElement>("summarize-btn");
-  if (state.activeRunKind === "summarize" || state.activeRunKind === "youtube") {
+  const regenBtn = byId<HTMLButtonElement>("regenerate-btn");
+  const chatBtn = byId<HTMLButtonElement>("chat-send-btn");
+
+  if (activeKind === "summarize" || activeKind === "youtube") {
     sumBtn.textContent = "Stop";
   } else {
     sumBtn.textContent = isYouTube ? "Summarize YouTube Video" : "Summarize this article";
   }
   sumBtn.disabled =
-    isYouTube && state.launchedVideoPageKey === shownPageKey && !state.activeRunKind;
-  byId<HTMLButtonElement>("chat-send-btn").textContent =
-    state.activeRunKind === "chat" ? "Stop" : "Send";
+    (activeKind !== null && activeKind !== "summarize" && activeKind !== "youtube") ||
+    (isYouTube && state.launchedVideoPageKey === shownPageKey && !activeKind);
+
+  regenBtn.textContent = activeKind === "regenerate" ? "Stop" : "Regenerate";
+  regenBtn.disabled = activeKind !== null && activeKind !== "regenerate";
+
+  chatBtn.textContent = activeKind === "chat" ? "Stop" : "Send";
+  chatBtn.disabled = activeKind !== null && activeKind !== "chat";
 }
 
-function releaseSpeech(): void {
+function stopSpeechTimer(): void {
   if (speechTimer !== null) {
     clearInterval(speechTimer);
     speechTimer = null;
   }
+}
+
+function releaseSpeech(): void {
+  stopSpeechTimer();
   speechPlayer?.dispose();
   speechPlayer = null;
   byId<HTMLButtonElement>("speech-play-btn").textContent = "Read aloud";
@@ -193,7 +235,7 @@ async function runArticleScore(force = false): Promise<void> {
   const digest = state.digest;
   if (!digest || !state.currentSettings.showArticleScore) return;
   if (countWords(articleText(digest.article)) < MIN_SCORE_WORDS) {
-    renderScore(undefined, "Article is too short (<150 words) for credibility scoring.");
+    renderScore(undefined, "Article is too short (<150 words) for an Article Signal Score.");
     return;
   }
   if (digest.article.isPreview && !force) {
@@ -227,14 +269,17 @@ async function runArticleScore(force = false): Promise<void> {
   }
 }
 
-async function runSummarize(preExtracted?: Article): Promise<void> {
-  if (state.activeRunKind === "summarize") {
+async function runSummarize(
+  preExtracted?: Article,
+  trigger: "summarize" | "regenerate" = "summarize",
+): Promise<void> {
+  if (state.activeRunKind === trigger) {
     state.cancelRun();
     setStatus("Stopped.");
     renderVisibility();
     return;
   }
-  const runCtrl = state.beginRun("summarize");
+  const runCtrl = state.beginRun(trigger);
   releaseSpeech();
   renderVisibility();
   setStatus("Reading article…");
@@ -301,22 +346,34 @@ async function runYouTubeHandoff(): Promise<void> {
   try {
     await new Promise<void>((resolve, reject) => {
       const port = chrome.runtime.connect({ name: "quickdigest:gemini-handoff" });
-      runCtrl.signal.addEventListener(
-        "abort",
-        () => {
-          port.disconnect();
-          reject(new DOMException("Aborted", "AbortError"));
-        },
-        { once: true },
-      );
+      let settled = false;
+      const onAbort = () => {
+        if (settled) return;
+        settled = true;
+        port.disconnect();
+        reject(new DOMException("Aborted", "AbortError"));
+      };
+      const finish = (err?: Error) => {
+        if (settled) return;
+        settled = true;
+        runCtrl.signal.removeEventListener("abort", onAbort);
+        port.disconnect();
+        if (err) reject(err);
+        else resolve();
+      };
+      runCtrl.signal.addEventListener("abort", onAbort, { once: true });
       port.onMessage.addListener((msg: { type?: string; message?: string }) => {
-        if (msg.type === "status" && msg.message) setStatus(msg.message);
-        else if (msg.type === "done") {
-          port.disconnect();
-          resolve();
+        if (msg.type === "status" && msg.message) {
+          setStatus(msg.message);
+        } else if (msg.type === "done") {
+          finish();
         } else if (msg.type === "error") {
-          port.disconnect();
-          reject(new UserFacingError(msg.message ?? "Gemini handoff failed."));
+          finish(new UserFacingError(msg.message ?? "Gemini handoff failed."));
+        }
+      });
+      port.onDisconnect.addListener(() => {
+        if (!settled) {
+          finish(new UserFacingError("Gemini handoff disconnected unexpectedly."));
         }
       });
       port.postMessage({ type: "start", prompt });
@@ -366,7 +423,12 @@ async function runChatQuestion(): Promise<void> {
               score: state.digest!.score,
               priorTurns: state.digest!.chatMessages,
             },
-            { onStatus: setStatus, onText: () => undefined },
+            {
+              onStatus: setStatus,
+              onText: () => {
+                // System prompt initialization has no incremental output.
+              },
+            },
             runCtrl.signal,
           );
           state.attachChatSession(session);
@@ -427,9 +489,13 @@ async function startOrToggleSpeech(): Promise<void> {
           );
         },
         onEnd: () => {
+          stopSpeechTimer();
           setBadge(state.digest ? "✓" : "", "#059669");
         },
-        onError: (err) => setStatus(userFacingMessage(err)),
+        onError: (err) => {
+          stopSpeechTimer();
+          setStatus(userFacingMessage(err));
+        },
       });
     }
     const rate = Number(byId<HTMLSelectElement>("speech-rate").value) || 1;
@@ -468,8 +534,61 @@ async function handleIntent(intent: PanelIntent): Promise<void> {
   }
 }
 
+async function isChromeOnDeviceImmediatelyAvailable(): Promise<boolean> {
+  const runtime = defaultChromeAiRuntime();
+  if (runtime.languageModel) {
+    try {
+      const avail = await runtime.languageModel.availability({
+        expectedInputs: [{ type: "text", languages: ["en"] }],
+        expectedOutputs: [{ type: "text", languages: ["en"] }],
+      });
+      if (avail === "available") return true;
+    } catch {
+      // Probe Summarizer fallback next.
+    }
+  }
+  if (runtime.summarizer) {
+    try {
+      const avail = await runtime.summarizer.availability({
+        type: "key-points",
+        length: "medium",
+        format: "markdown",
+        expectedInputLanguages: ["en"],
+        outputLanguage: "en",
+      });
+      if (avail === "available") return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+async function maybeAutoSummarize(hasPendingIntent: boolean): Promise<void> {
+  if (
+    !state.shouldAutoSummarize({
+      url: currentTabUrl,
+      isYouTube: state.mode === "youtube",
+      hasCachedDigest: state.digest !== null,
+      hasPendingIntent,
+    })
+  ) {
+    return;
+  }
+  const hasPerm = await chrome.permissions.contains({
+    origins: [endpointPermissionPattern(currentTabUrl)],
+  });
+  if (!hasPerm) return;
+  if (state.currentSettings.provider === "chrome") {
+    if (!(await isChromeOnDeviceImmediatelyAvailable())) return;
+  }
+  await runSummarize();
+}
+
 async function loadTabState(): Promise<void> {
   const tab = await chrome.tabs.get(tabId);
+  currentTabUrl = tab.url ?? "";
+  currentTabTitle = tab.title ?? "";
   const nextKey = pageKey(tab.url);
   shownPageKey = nextKey;
   byId("target-title").textContent = tab.title ?? tab.url ?? "";
@@ -479,11 +598,7 @@ async function loadTabState(): Promise<void> {
 
   if (isYouTubeVideoUrl(tab.url)) {
     state.mode = "youtube";
-    byId("youtube-prompt-text").textContent = buildVideoPrompt(
-      state.currentSettings.videoTemplate,
-      { url: tab.url ?? "", title: tab.title ?? "" },
-      { ...state.summaryOptions, includeRating: state.currentSettings.showArticleScore },
-    );
+    refreshYouTubePreview();
     renderVisibility();
     return;
   }
@@ -514,6 +629,9 @@ async function init(): Promise<void> {
 
   const settings = await loadSettings();
   setDebugMode(settings.debug);
+  onDebugLog((line) => {
+    console.debug("[QuickDigest]", line);
+  });
   state = new SidePanelState(settings);
   syncControlsFromState();
 
@@ -554,54 +672,92 @@ async function init(): Promise<void> {
       setDebugMode(next.debug);
       const { resetSpeech } = state.applySettingsChange(next);
       if (resetSpeech) releaseSpeech();
+      byId<HTMLSelectElement>("speech-rate").value = String(next.rate);
+      byId<HTMLSelectElement>("qs-provider").value = next.provider;
+      byId<HTMLSelectElement>("qs-speech-provider").value = next.speechProvider;
+      refreshYouTubePreview();
     });
   });
 
   byId<HTMLSelectElement>("summary-type").addEventListener("change", (ev) => {
     const type = (ev.target as HTMLSelectElement).value as SummaryType;
     state.updateSummaryOptions({ type });
+    refreshYouTubePreview();
     selfWriteCount++;
     void saveSettings({ style: type });
   });
   byId<HTMLSelectElement>("summary-length").addEventListener("change", (ev) => {
     const length = (ev.target as HTMLSelectElement).value as SummaryLength;
     state.updateSummaryOptions({ length });
+    refreshYouTubePreview();
     selfWriteCount++;
     void saveSettings({ length });
   });
   byId<HTMLInputElement>("word-limit").addEventListener("change", (ev) => {
     const wordLimit = (ev.target as HTMLInputElement).checked;
     state.updateSummaryOptions({ wordLimit });
+    refreshYouTubePreview();
     selfWriteCount++;
     void saveSettings({ wordLimit });
   });
   byId<HTMLInputElement>("ste-toggle").addEventListener("change", (ev) => {
     const simplifiedEnglish = (ev.target as HTMLInputElement).checked;
     state.updateSummaryOptions({ simplifiedEnglish });
+    refreshYouTubePreview();
     selfWriteCount++;
     void saveSettings({ simplifiedEnglish });
   });
 
-  byId("summarize-btn").addEventListener("click", () => {
-    if (state.mode === "youtube") void runYouTubeHandoff();
-    else void runSummarize();
+  byId<HTMLSelectElement>("speech-rate").addEventListener("change", (ev) => {
+    const rate = Number((ev.target as HTMLSelectElement).value) || 1;
+    selfWriteCount++;
+    void saveSettings({ rate });
+    if (speechPlayer && speechPlayer.state !== "idle") {
+      speechPlayer.stop();
+      stopSpeechTimer();
+      void startOrToggleSpeech();
+    }
   });
-  byId("regenerate-btn").addEventListener("click", () => void runSummarize());
+  byId<HTMLSelectElement>("speech-source").addEventListener("change", () => {
+    if (speechPlayer && speechPlayer.state !== "idle") {
+      speechPlayer.stop();
+      stopSpeechTimer();
+      void startOrToggleSpeech();
+    }
+  });
+
+  byId("summarize-btn").addEventListener("click", () => {
+    if (state.mode === "youtube") {
+      void runYouTubeHandoff();
+    } else {
+      void runSummarize(undefined, "summarize");
+    }
+  });
+  byId("regenerate-btn").addEventListener("click", () => {
+    void runSummarize(undefined, "regenerate");
+  });
   byId("copy-btn").addEventListener("click", async () => {
     if (state.digest) {
       await navigator.clipboard.writeText(state.digest.summary.markdown);
       setStatus("Copied summary to clipboard.");
     }
   });
-  byId("chat-send-btn").addEventListener("click", () => void runChatQuestion());
+  byId("chat-send-btn").addEventListener("click", () => {
+    void runChatQuestion();
+  });
   byId<HTMLTextAreaElement>("chat-input").addEventListener("keydown", (ev) => {
     if (ev.key === "Enter" && !ev.shiftKey) {
       ev.preventDefault();
       void runChatQuestion();
     }
   });
-  byId("speech-play-btn").addEventListener("click", () => void startOrToggleSpeech());
-  byId("speech-stop-btn").addEventListener("click", () => speechPlayer?.stop());
+  byId("speech-play-btn").addEventListener("click", () => {
+    void startOrToggleSpeech();
+  });
+  byId("speech-stop-btn").addEventListener("click", () => {
+    speechPlayer?.stop();
+    stopSpeechTimer();
+  });
   byId("speech-back-btn").addEventListener("click", () => {
     if (speechPlayer) speechPlayer.seek(speechPlayer.timeline().position - 15);
   });
@@ -612,11 +768,16 @@ async function init(): Promise<void> {
     speechPlayer?.seek(Number((ev.target as HTMLInputElement).value));
   });
 
-  byId("open-options").addEventListener("click", () => void chrome.runtime.openOptionsPage());
+  byId("open-options").addEventListener("click", () => {
+    void chrome.runtime.openOptionsPage();
+  });
   const modal = byId("quick-settings-modal");
+  const qsError = byId("qs-error");
   byId("open-quick-settings").addEventListener("click", () => {
     byId<HTMLSelectElement>("qs-provider").value = state.currentSettings.provider;
     byId<HTMLSelectElement>("qs-speech-provider").value = state.currentSettings.speechProvider;
+    qsError.hidden = true;
+    qsError.textContent = "";
     modal.hidden = false;
   });
   byId("qs-close").addEventListener("click", () => {
@@ -632,16 +793,19 @@ async function init(): Promise<void> {
     const provider = byId<HTMLSelectElement>("qs-provider").value as ProviderId;
     const speechProvider = byId<HTMLSelectElement>("qs-speech-provider").value as SpeechProviderId;
     if (provider === "custom" && !isEndpointComplete(state.currentSettings.endpoint)) {
-      setStatus("Configure custom endpoint URL and model in Options first.");
+      qsError.textContent = "Configure custom endpoint URL and model in Options first.";
+      qsError.hidden = false;
       return;
     }
     if (
       speechProvider === "endpoint" &&
       !isSpeechEndpointComplete(state.currentSettings.speechEndpoint)
     ) {
-      setStatus("Configure custom speech endpoint URL and model in Options first.");
+      qsError.textContent = "Configure custom speech endpoint URL and model in Options first.";
+      qsError.hidden = false;
       return;
     }
+    qsError.hidden = true;
     selfWriteCount++;
     await saveSettings({ provider, speechProvider });
     const { resetSpeech } = state.applySettingsChange({
@@ -658,9 +822,12 @@ async function init(): Promise<void> {
     await loadTabState();
     const key = panelIntentKey(tabId);
     const pending = await chrome.storage.session.get(key);
+    const hasPending = Boolean(pending[key]);
     if (pending[key]) {
       await chrome.storage.session.remove(key);
       await handleIntent(pending[key] as PanelIntent);
+    } else {
+      await maybeAutoSummarize(hasPending);
     }
   }
 }

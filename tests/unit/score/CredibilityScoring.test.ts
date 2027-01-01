@@ -45,7 +45,7 @@ describe("ScoreTypes", () => {
     expect(countWords("   ")).toBe(0);
   });
 
-  it("CaveatForInput_PreviewTakesPrecedenceOverCondensed", () => {
+  it("CaveatForInput_PreviewAndCondensed_PreviewTakesPrecedence", () => {
     // Arrange & Act & Assert
     expect(
       caveatForInput({
@@ -322,7 +322,9 @@ describe("ScoreEngines", () => {
     expect(score.overall).toBe(80);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).temperature).toBe(0.2);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).stream).toBe(false);
     expect(JSON.parse(fetchMock.mock.calls[1][1].body).temperature).toBe(0.1);
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).stream).toBe(false);
   });
 
   it("CustomEndpointScoreEngine_DoubleUnparseableOutput_ThrowsUserFacingError", async () => {

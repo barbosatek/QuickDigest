@@ -1,15 +1,15 @@
 import DOMPurify from "dompurify";
 import { marked } from "marked";
-import { UserFacingError } from "../shared/UserFacingError";
+export { userFacingMessage } from "../shared/UserFacingError";
 
 const BLOCKED_TAGS = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "LINK", "META"]);
 
 function sanitizeElementTree(html: string): string {
-  if (typeof document === "undefined") {
+  if (typeof DOMParser === "undefined") {
     return html.replace(/<script[\s\S]*?<\/script>/gi, "").replace(/<[^>]+>/g, "");
   }
-  const container = document.createElement("div");
-  container.innerHTML = html;
+  const parsed = new DOMParser().parseFromString(html, "text/html");
+  const container = parsed.body;
 
   const walk = (root: Element) => {
     for (const child of Array.from(root.children)) {
@@ -40,17 +40,4 @@ export function renderSafeMarkdown(markdown: string): string {
   const html = typeof rawHtml === "string" ? rawHtml : "";
   const purified = DOMPurify.isSupported ? DOMPurify.sanitize(html) : html;
   return sanitizeElementTree(purified);
-}
-
-export function userFacingMessage(error: unknown): string {
-  if (error instanceof UserFacingError) {
-    return error.message;
-  }
-  if (error instanceof Error && error.name === "AbortError") {
-    return "Stopped.";
-  }
-  if (error instanceof Error && error.name === "NotAllowedError") {
-    return "Chrome needs a fresh click to start downloading the on-device AI model. Please click again.";
-  }
-  return "Something went wrong. Please try again.";
 }

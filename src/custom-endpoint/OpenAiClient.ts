@@ -1,4 +1,5 @@
 import type { EndpointSettings } from "../settings/Settings";
+import { isErrorNamed, sliceCodePoints, sleepWithAbort } from "../shared/TextUtils";
 import { UserFacingError } from "../shared/UserFacingError";
 
 export interface ChatMessage {
@@ -10,6 +11,7 @@ export interface StreamChatOptions {
   endpoint: EndpointSettings;
   messages: ChatMessage[];
   temperature?: number;
+  stream?: boolean;
   onText: (accumulatedText: string) => void;
   onRetry?: (attempt: number, delayMs: number, status: number) => void;
   signal: AbortSignal;
@@ -28,36 +30,15 @@ export function chatCompletionsUrl(rawUrl: string): string {
   return `${trimmed}/chat/completions`;
 }
 
-function isAbortError(error: unknown): boolean {
-  return error instanceof Error && error.name === "AbortError";
-}
-
-function sleepWithAbort(delayMs: number, signal: AbortSignal): Promise<void> {
-  if (signal.aborted) {
-    return Promise.reject(new DOMException("Aborted", "AbortError"));
-  }
-  return new Promise((resolve, reject) => {
-    const onAbort = () => {
-      clearTimeout(timer);
-      reject(new DOMException("Aborted", "AbortError"));
-    };
-    const timer = setTimeout(() => {
-      signal.removeEventListener("abort", onAbort);
-      resolve();
-    }, delayMs);
-    signal.addEventListener("abort", onAbort, { once: true });
-  });
-}
-
 async function parseErrorBody(response: Response): Promise<string> {
   try {
     const raw = await response.text();
     if (!raw.trim()) return `HTTP ${response.status}`;
     try {
       const parsed = JSON.parse(raw) as { error?: { message?: string }; message?: string };
-      return parsed.error?.message || parsed.message || raw.trim().slice(0, 200);
+      return parsed.error?.message || parsed.message || sliceCodePoints(raw.trim(), 0, 200);
     } catch {
-      return raw.trim().slice(0, 200);
+      return sliceCodePoints(raw.trim(), 0, 200);
     }
   } catch {
     return `HTTP ${response.status}`;
@@ -145,7 +126,7 @@ export async function streamChatCompletion(options: StreamChatOptions): Promise<
   const bodyObj: Record<string, unknown> = {
     model: options.endpoint.model.trim(),
     messages: options.messages,
-    stream: true,
+    stream: options.stream ?? true,
   };
   if (options.temperature !== undefined) {
     bodyObj.temperature = options.temperature;
@@ -161,7 +142,7 @@ export async function streamChatCompletion(options: StreamChatOptions): Promise<
         signal: options.signal,
       });
     } catch (error) {
-      if (isAbortError(error)) {
+      if (isErrorNamed(error, "AbortError")) {
         throw error;
       }
       throw new UserFacingError(

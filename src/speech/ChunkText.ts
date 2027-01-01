@@ -1,3 +1,5 @@
+import { chunkWordByCodePoints } from "../shared/TextUtils";
+
 function splitByWords(text: string, maxLen: number): string[] {
   const words = text.split(" ").filter((w) => w.length > 0);
   const out: string[] = [];
@@ -9,9 +11,7 @@ function splitByWords(text: string, maxLen: number): string[] {
         out.push(current);
         current = "";
       }
-      for (let i = 0; i < word.length; i += maxLen) {
-        out.push(word.slice(i, i + maxLen));
-      }
+      out.push(...chunkWordByCodePoints(word, maxLen));
       continue;
     }
     const candidate = current ? `${current} ${word}` : word;

@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
+  createOpenAiJudge,
   llmJudgeGrader,
   markdownStyleGrader,
   mustMentionGrader,
@@ -12,6 +13,7 @@ import {
   wordCountGrader,
 } from "../../evals/framework/Graders";
 import { compareReports, runEvalSuite } from "../../evals/framework/Runner";
+import { createAllEvalSuites } from "../../evals/suites/GoldenSuites";
 import { createSummarySuite } from "../../evals/suites/SummarySuite";
 
 describe("Eval Graders", () => {
@@ -134,5 +136,87 @@ describe("Eval Runner and SummarySuite", () => {
     expect(regressed.passed).toBe(0);
     expect(diff.passDelta).toBe(-1);
     expect(diff.regressions).toEqual(["key-points-short"]);
+  });
+
+  it("CreateAllEvalSuitesAndOpenAiJudge_AllSixSuites_ExposeDeterministicCasesAndLowTempJudge", async () => {
+    // Arrange
+    const suites = createAllEvalSuites();
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                content: JSON.stringify({
+                  findings: ["Clear and grounded"],
+                  scores: { accuracy: 85, clarity: 85 },
+                  overall: 85,
+                }),
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    const judge = createOpenAiJudge(
+      { url: "http://127.0.0.1:11434/v1", model: "judge-model", apiKey: "" },
+      fetchMock,
+    );
+
+    // Act
+    const chatReport = await runEvalSuite(suites.chat, {
+      execute: async () => "The LRU cache keeps 15 digests.",
+    });
+    const scoreReport = await runEvalSuite(suites.score, {
+      execute: async (_prompt, caseId) =>
+        JSON.stringify(
+          caseId === "score-high-signal"
+            ? {
+                signals: ["Primary benchmark"],
+                summary: "Measured cold starts.",
+                dimensions: {
+                  headlineAlignment: 90,
+                  evidenceSpecificity: 90,
+                  reasoningBalance: 85,
+                },
+                overall: 88,
+              }
+            : {
+                signals: ["No data"],
+                summary: "Pure hype.",
+                dimensions: {
+                  headlineAlignment: 15,
+                  evidenceSpecificity: 10,
+                  reasoningBalance: 20,
+                },
+                overall: 15,
+              },
+        ),
+    });
+    const judged = await llmJudgeGrader({ rubric: "Check clarity", judge }).grade("Good summary", {
+      id: "j",
+      description: "judge",
+      prompt: "p",
+      input: {},
+    });
+
+    // Assert
+    expect(Object.keys(suites).sort()).toEqual([
+      "chat",
+      "golden",
+      "golden-holdout",
+      "golden-train",
+      "score",
+      "summary",
+    ]);
+    expect(suites.golden.cases.length).toBe(
+      suites["golden-train"].cases.length + suites["golden-holdout"].cases.length,
+    );
+    expect(chatReport.passed).toBe(chatReport.total);
+    expect(scoreReport.passed).toBe(scoreReport.total);
+    expect(judged.pass).toBe(true);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).temperature).toBe(0.1);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).stream).toBe(false);
   });
 });

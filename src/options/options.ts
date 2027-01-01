@@ -30,6 +30,7 @@ function byId<T extends HTMLElement>(id: string): T {
 
 let pendingRefAudio = "";
 let pendingRefAudioName = "";
+let voiceDirty = false;
 let currentSettings: Settings;
 
 function selectPane(pane: OptionsPane): void {
@@ -83,7 +84,7 @@ function updateRefStatus(): void {
 
 function populateBrowserVoices(preserveCurrentSelection: boolean): void {
   const select = byId<HTMLSelectElement>("browser-voice");
-  const previous = preserveCurrentSelection ? select.value : currentSettings.voice;
+  const previous = preserveCurrentSelection && voiceDirty ? select.value : currentSettings.voice;
   select.innerHTML = "";
   const autoOpt = document.createElement("option");
   autoOpt.value = "";
@@ -200,6 +201,9 @@ async function init(): Promise<void> {
   byId("prompt-pieces-content").textContent = renderPromptDocs();
 
   populateBrowserVoices(false);
+  byId<HTMLSelectElement>("browser-voice").addEventListener("change", () => {
+    voiceDirty = true;
+  });
   if ("speechSynthesis" in window) {
     window.speechSynthesis.addEventListener("voiceschanged", () => {
       populateBrowserVoices(true);
@@ -260,18 +264,28 @@ async function init(): Promise<void> {
   });
 
   byId("save-changes").addEventListener("click", async () => {
-    const result = await validateAndSaveOptions(collectDraft(), {
-      requestPermissions: (origins) => chrome.permissions.request({ origins }),
-      save: async (changes) => {
-        await saveSettings(changes);
-        currentSettings = { ...currentSettings, ...changes };
-      },
-    });
-    if (result.ok) {
-      setStatus("Settings saved.", "ok");
-    } else {
-      if (result.focusPane) selectPane(result.focusPane);
-      setStatus(result.message, "error");
+    try {
+      const result = await validateAndSaveOptions(collectDraft(), {
+        requestPermissions: (origins) => chrome.permissions.request({ origins }),
+        save: async (changes) => {
+          await saveSettings(changes);
+          currentSettings = { ...currentSettings, ...changes };
+          voiceDirty = false;
+        },
+      });
+      if (result.ok) {
+        setStatus("Settings saved.", "ok");
+      } else {
+        if (result.focusPane) selectPane(result.focusPane);
+        setStatus(result.message, "error");
+      }
+    } catch (error) {
+      setStatus(
+        error instanceof UserFacingError
+          ? error.message
+          : "Could not save settings. Please try again.",
+        "error",
+      );
     }
   });
 }

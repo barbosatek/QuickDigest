@@ -1,3 +1,5 @@
+import { chunkWordByCodePoints } from "../shared/TextUtils";
+
 function splitOversizedParagraph(paragraph: string, maxChars: number): string[] {
   const words = paragraph.split(/\s+/).filter((w) => w.length > 0);
   const chunks: string[] = [];
@@ -9,9 +11,7 @@ function splitOversizedParagraph(paragraph: string, maxChars: number): string[] 
         chunks.push(current);
         current = "";
       }
-      for (let i = 0; i < word.length; i += maxChars) {
-        chunks.push(word.slice(i, i + maxChars));
-      }
+      chunks.push(...chunkWordByCodePoints(word, maxChars));
       continue;
     }
 

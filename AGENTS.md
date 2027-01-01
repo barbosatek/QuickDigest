@@ -17,20 +17,11 @@ When initializing a project from this template or refreshing its setup, use [`$s
 
 - **Install:** `pnpm install`
 - **Dev:** `pnpm dev`
-- **Unit tests (≥90% coverage):** `pnpm test:unit` *(Vitest with `@vitest/coverage-v8`, `≥90%` line-coverage threshold, `passWithNoTests: false`)*
 - **Typecheck:** `pnpm typecheck`
 - **Lint / Format:** `pnpm lint` *(and `pnpm format:check`)*
-- **Build:** `pnpm build` *(enforces [build-levels.json](build-levels.json): Unit → Integration → Browser → Evals → `pnpm compile`)*
+- **Build & Required Test Levels:** `npm run build` *(or `pnpm build` — single source of truth in [build-levels.json](build-levels.json): Unit ≥90% coverage → Integration → Browser → Evals → `compile`)*
 
-### Other Test Levels
-
-| Level | Command | Required for build |
-| --- | --- | --- |
-| Integration | `pnpm test:integration` | Yes |
-| Browser | `pnpm test:browser` | Yes |
-| Evals | `pnpm test:evals` | Yes |
-
-> **Deferred Live Local-LLM Integration:** Live local LLM servers (Ollama, LM Studio, oMLX) and live Chrome Gemini Nano hardware runs are not available in this environment and are deferred until a local LLM runtime is accessible. `pnpm test:integration`, `pnpm test:browser`, and `pnpm test:evals` verify the full HTTP/SSE/WAV, MV3 Chromium, and deterministic eval contracts using real loopback servers and mocks.
+> **Deferred Live Local-LLM Integration:** Live local LLM servers (Ollama, LM Studio, oMLX) and live Chrome Gemini Nano hardware runs are not available in this environment and are deferred until a local LLM runtime is accessible. The Integration, Browser, and Evals levels in [build-levels.json](build-levels.json) verify the full HTTP/SSE/WAV, MV3 Chromium, and deterministic eval contracts using real loopback servers and mocks.
 
 ## Communication
 

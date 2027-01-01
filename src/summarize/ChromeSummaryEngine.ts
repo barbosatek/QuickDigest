@@ -8,6 +8,7 @@ import {
   incompleteInputNotes,
 } from "../prompts/PromptBuilder";
 import type { Progress } from "../shared/Progress";
+import { isErrorNamed } from "../shared/TextUtils";
 import { UserFacingError } from "../shared/UserFacingError";
 import { chunkParagraphs } from "./ChunkParagraphs";
 import type {
@@ -25,6 +26,8 @@ export const SECTION_SYSTEM_INSTRUCTIONS =
 
 const QUOTA_HEADROOM = 0.9;
 const MAX_CONDENSE_ROUNDS = 3;
+const MIN_CHUNK_CHARS = 800;
+const CHARS_PER_TOKEN = 4;
 const ENGLISH_IO = [{ type: "text" as const, languages: ["en"] }];
 
 export interface DownloadMonitorLike {
@@ -351,29 +354,93 @@ export class ChromeSummaryEngine implements SummaryEngine {
     });
 
     try {
-      const text = articleText(article);
-      const contextParts = [`Article title: ${article.title}`];
-      contextParts.push(...incompleteInputNotes(article.isPreview, false));
-      if (options.type === "summary") {
-        contextParts.push(SUMMARY_STYLES.summary.description);
-      }
-      if (options.summaryLanguage === "auto") {
-        contextParts.push(AUTO_LANGUAGE_NOTE);
-      } else if (options.simplifiedEnglish) {
-        contextParts.push(STE_INSTRUCTIONS);
-      }
-      const context = contextParts.join("\n");
+      let currentText = articleText(article);
+      let currentParagraphs = [...article.paragraphs];
+      let condensed = false;
 
-      let markdown = "";
-      for await (const chunk of session.summarizeStreaming(text, { context, signal })) {
-        markdown += chunk;
-        progress.onText(markdown);
-      }
-      return {
-        markdown,
-        sourceText: text,
-        condensed: false,
+      const buildContext = (isCondensed: boolean): string => {
+        const contextParts = [`Article title: ${article.title}`];
+        contextParts.push(...incompleteInputNotes(article.isPreview, isCondensed));
+        if (options.type === "summary") {
+          contextParts.push(SUMMARY_STYLES.summary.description);
+        }
+        if (options.summaryLanguage === "auto") {
+          contextParts.push(AUTO_LANGUAGE_NOTE);
+        } else if (options.simplifiedEnglish) {
+          contextParts.push(STE_INSTRUCTIONS);
+        }
+        return contextParts.join("\n");
       };
+
+      const runStreaming = async (text: string, isCondensed: boolean): Promise<string> => {
+        const context = buildContext(isCondensed);
+        let markdown = "";
+        for await (const chunk of session.summarizeStreaming(text, { context, signal })) {
+          markdown += chunk;
+          progress.onText(markdown);
+        }
+        return markdown;
+      };
+
+      const fitsQuota = async (text: string): Promise<boolean> => {
+        const quota = session.inputQuota;
+        if (!quota || typeof session.measureInputUsage !== "function") {
+          return true;
+        }
+        const usage = await session.measureInputUsage(text, { signal });
+        return usage <= quota * QUOTA_HEADROOM;
+      };
+
+      for (let round = 0; round <= MAX_CONDENSE_ROUNDS; round++) {
+        if (await fitsQuota(currentText)) {
+          try {
+            const markdown = await runStreaming(currentText, condensed);
+            return { markdown, sourceText: currentText, condensed };
+          } catch (error) {
+            if (!isErrorNamed(error, "QuotaExceededError") || round === MAX_CONDENSE_ROUNDS) {
+              throw error;
+            }
+          }
+        } else if (round === MAX_CONDENSE_ROUNDS) {
+          break;
+        }
+
+        const quota = session.inputQuota ?? 4000;
+        const maxChars = Math.max(
+          MIN_CHUNK_CHARS,
+          Math.floor(quota * QUOTA_HEADROOM * CHARS_PER_TOKEN * 0.6),
+        );
+        const chunks = chunkParagraphs(currentParagraphs, maxChars);
+        if (chunks.length <= 1) {
+          break;
+        }
+
+        const condensedSections: string[] = [];
+        for (let i = 0; i < chunks.length; i++) {
+          progress.onStatus(`Condensing section ${i + 1} of ${chunks.length}…`);
+          const sectionSession = await summarizerApi.create({
+            ...baseOpts,
+            ...langOpts,
+            type: "tldr",
+            length: "medium",
+            signal,
+          });
+          try {
+            let sectionOut = "";
+            for await (const part of sectionSession.summarizeStreaming(chunks[i], { signal })) {
+              sectionOut += part;
+            }
+            condensedSections.push(sectionOut.trim());
+          } finally {
+            sectionSession.destroy();
+          }
+        }
+        currentParagraphs = condensedSections.filter((s) => s.length > 0);
+        currentText = currentParagraphs.join("\n\n");
+        condensed = true;
+      }
+
+      throw new UserFacingError("This article is too long to summarize with the on-device model.");
     } finally {
       session.destroy();
     }

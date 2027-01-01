@@ -9,7 +9,7 @@ import type { SummaryOptions, SummaryResult } from "../summarize/SummaryTypes";
 export type { PanelIntent };
 
 export type SidePanelMode = "idle" | "digest" | "selection-audio" | "youtube";
-export type ActiveRunKind = "summarize" | "chat" | "youtube";
+export type ActiveRunKind = "summarize" | "regenerate" | "chat" | "youtube";
 
 export interface ActiveDigest {
   article: Article;
@@ -33,6 +33,7 @@ export class SidePanelState {
   private activeRun: { kind: ActiveRunKind; controller: AbortController } | null = null;
   private scoreController: AbortController | null = null;
   private chatSession: ChatSession | null = null;
+  private readonly seenIntents = new Set<string>();
   private _summaryOptions: SummaryOptions;
 
   constructor(private settings: Settings) {
@@ -175,6 +176,11 @@ export class SidePanelState {
     if (nowMs - intent.ts >= INTENT_TTL_MS) {
       return false;
     }
+    const dedupeKey = `${intent.action}:${intent.ts}`;
+    if (this.seenIntents.has(dedupeKey)) {
+      return false;
+    }
+    this.seenIntents.add(dedupeKey);
     this.cancelRun();
     if (intent.action === "quickdigest:read-selection") {
       // Fix B4b: enter dedicated selection-audio mode without exposing broken Digest controls.
@@ -182,6 +188,18 @@ export class SidePanelState {
       this.mode = "selection-audio";
     }
     return true;
+  }
+
+  shouldAutoSummarize(context: {
+    url: string | undefined;
+    isYouTube: boolean;
+    hasCachedDigest: boolean;
+    hasPendingIntent: boolean;
+  }): boolean {
+    if (!this.settings.autoSummarize) return false;
+    if (context.hasPendingIntent || context.hasCachedDigest || context.isYouTube) return false;
+    if (!context.url) return false;
+    return context.url.startsWith("http://") || context.url.startsWith("https://");
   }
 
   applySettingsChange(next: Settings): { resetChat: boolean; resetSpeech: boolean } {

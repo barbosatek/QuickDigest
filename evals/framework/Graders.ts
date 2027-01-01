@@ -1,4 +1,6 @@
+import { streamChatCompletion } from "../../src/custom-endpoint/OpenAiClient";
 import { countWords } from "../../src/score/ScoreTypes";
+import type { EndpointSettings } from "../../src/settings/Settings";
 import type { EvalGrader, SyncEvalGrader } from "./EvalTypes";
 
 const DEFAULT_KNOWN_PLACEHOLDERS = [
@@ -328,6 +330,24 @@ export function parseJudgeJson(raw: string): ParsedJudgeResult | null {
     scores,
     overall: Math.min(explicit, avg),
   };
+}
+
+export function createOpenAiJudge(
+  endpoint: EndpointSettings,
+  fetchImpl?: typeof fetch,
+): (prompt: string) => Promise<string> {
+  return async (prompt) =>
+    streamChatCompletion({
+      endpoint,
+      messages: [{ role: "user", content: prompt }],
+      temperature: 0.1,
+      stream: false,
+      onText: () => {
+        // Non-streaming judge response.
+      },
+      signal: new AbortController().signal,
+      fetchImpl,
+    });
 }
 
 export function llmJudgeGrader(options: {

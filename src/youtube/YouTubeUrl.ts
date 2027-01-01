@@ -1,5 +1,5 @@
-const YOUTUBE_WATCH_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com"]);
-const VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
+export const YOUTUBE_WATCH_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com"]);
+export const VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
 
 export function videoIdFrom(url: string | undefined): string | null {
   if (!url) {
@@ -12,9 +12,17 @@ export function videoIdFrom(url: string | undefined): string | null {
     return null;
   }
 
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    return null;
+  }
+
   if (parsed.hostname === "youtu.be") {
-    const seg = parsed.pathname.split("/").filter((s) => s.length > 0)[0];
-    return seg && VIDEO_ID_PATTERN.test(seg) ? seg : null;
+    const segments = parsed.pathname.split("/").filter((s) => s.length > 0);
+    if (segments.length !== 1) {
+      return null;
+    }
+    const seg = segments[0];
+    return VIDEO_ID_PATTERN.test(seg) ? seg : null;
   }
 
   if (YOUTUBE_WATCH_HOSTS.has(parsed.hostname) && parsed.pathname === "/watch") {

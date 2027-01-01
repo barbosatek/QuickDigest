@@ -1,3 +1,4 @@
+import { isErrorNamed } from "../shared/TextUtils";
 import { UserFacingError } from "../shared/UserFacingError";
 import {
   defaultChromeAiRuntime,
@@ -14,10 +15,6 @@ import type { ArticleScore, ArticleScoreEngine, ScoreInput } from "./ScoreTypes"
 
 const FALLBACK_BODY_CHARS = 5500;
 const ENGLISH_IO = [{ type: "text" as const, languages: ["en"] }];
-
-function isErrorNamed(error: unknown, name: string): boolean {
-  return error instanceof Error && error.name === name;
-}
 
 export class ChromeScoreEngine implements ArticleScoreEngine {
   constructor(private readonly runtime: ChromeAiRuntime = defaultChromeAiRuntime()) {}

@@ -1,16 +1,17 @@
+import { sleepWithAbort } from "../shared/TextUtils";
 import { UserFacingError } from "../shared/UserFacingError";
 
 export type GeminiTypeResult =
   { ok: true } | { ok: false; reason: "composer-not-found" | "insert-failed" };
 
-export interface GeminiTabInfo {
+export interface GeminiTab {
   id: number;
   url?: string;
 }
 
 export interface GeminiHostAdapter {
-  createTab(url: string): Promise<GeminiTabInfo>;
-  getTab(tabId: number): Promise<GeminiTabInfo | null>;
+  createTab(url: string): Promise<GeminiTab>;
+  getTab(tabId: number): Promise<GeminiTab | null>;
   injectTypePrompt(tabId: number, prompt: string): Promise<GeminiTypeResult | null>;
 }
 
@@ -157,23 +158,6 @@ export function chromeGeminiHostAdapter(): GeminiHostAdapter {
   };
 }
 
-function sleepWithAbort(ms: number, signal: AbortSignal): Promise<void> {
-  if (signal.aborted) {
-    return Promise.reject(new DOMException("Aborted", "AbortError"));
-  }
-  return new Promise((resolve, reject) => {
-    const onAbort = () => {
-      clearTimeout(timer);
-      reject(new DOMException("Aborted", "AbortError"));
-    };
-    const timer = setTimeout(() => {
-      signal.removeEventListener("abort", onAbort);
-      resolve();
-    }, ms);
-    signal.addEventListener("abort", onAbort, { once: true });
-  });
-}
-
 export async function sendPromptToGemini(
   prompt: string,
   callbacks: { onStatus: (message: string) => void },
@@ -185,7 +169,7 @@ export async function sendPromptToGemini(
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
   callbacks.onStatus("Opening Gemini…");
-  let tab: GeminiTabInfo;
+  let tab: GeminiTab;
   try {
     tab = await host.createTab(GEMINI_APP_URL);
   } catch (error) {

@@ -56,6 +56,7 @@
           <span id="score-verdict" class="badge"></span>
         </div>
         <p id="score-summary"></p>
+        <dl id="score-dimensions" class="score-dimensions"></dl>
         <ul id="score-signals"></ul>
         <p id="score-caveat" class="hint" hidden></p>
         <button type="button" id="score-action-btn" hidden></button>
@@ -121,12 +122,13 @@
           </select>
         </label>
         <label>
-          Speech Provider
+          Speech Engine
           <select id="qs-speech-provider">
             <option value="browser">Browser voices</option>
             <option value="endpoint">Custom speech endpoint</option>
           </select>
         </label>
+        <p id="qs-error" class="hint" role="alert" hidden></p>
         <div class="modal-actions">
           <button type="button" id="qs-save" class="primary">Save</button>
           <button type="button" id="qs-close">Close</button>

@@ -114,6 +114,7 @@ test.describe("QuickDigest MV3 Chrome Extension Browser E2E", () => {
       // Act
       await page.goto(`chrome-extension://${extensionId}/options/index.html#shortcuts`);
       await expect(page.locator("#pane-shortcuts")).toBeVisible();
+      await expect(page.locator("#context-menu-status")).toContainText("Summarize this page");
 
       await page.locator('[data-pane="ai"]').click();
       await page.locator('input[name="provider"][value="custom"]').check();
@@ -173,9 +174,13 @@ test.describe("QuickDigest MV3 Chrome Extension Browser E2E", () => {
       );
       expect(xssTriggered).toBeUndefined();
 
-      // Assert: Article Signal Score computed and rendered
+      // Assert: Article Signal Score computed and rendered with all 3 dimensions
       await expect(sidePanel.locator("#score-overall")).toContainText("88/100");
       await expect(sidePanel.locator("#score-verdict")).toContainText("High signal");
+      await expect(sidePanel.locator("#score-dimensions")).toContainText("Headline alignment");
+      await expect(sidePanel.locator("#score-dimensions")).toContainText("90/100");
+      await expect(sidePanel.locator("#score-dimensions")).toContainText("Evidence specificity");
+      await expect(sidePanel.locator("#score-dimensions")).toContainText("Reasoning balance");
 
       // Act & Assert: follow-up chat turn streams and appends cleanly
       await sidePanel.locator("#chat-input").fill("What is the main takeaway?");

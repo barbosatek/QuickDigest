@@ -105,6 +105,68 @@ function mapHttpError(status: number, url: string): UserFacingError {
   return new UserFacingError(`Speech endpoint at ${url} returned HTTP ${status}.`);
 }
 
+interface SwSpeechFetchResponse {
+  ok: boolean;
+  status: number;
+  bodyBase64?: string;
+  error?: string;
+}
+
+export function chromeRuntimeSpeechFetch(
+  sendMessage: (message: unknown) => Promise<unknown> = (msg) => chrome.runtime.sendMessage(msg),
+): typeof fetch {
+  return async (input, init) => {
+    const signal = init?.signal;
+    if (signal?.aborted) {
+      throw new DOMException("Aborted", "AbortError");
+    }
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    const headers: Record<string, string> = {};
+    if (init?.headers && !(init.headers instanceof Headers) && !Array.isArray(init.headers)) {
+      for (const [k, v] of Object.entries(init.headers)) {
+        headers[k] = String(v);
+      }
+    }
+    const body = typeof init?.body === "string" ? init.body : "";
+
+    const rawRes = await new Promise<SwSpeechFetchResponse>((resolve, reject) => {
+      const onAbort = () => {
+        reject(new DOMException("Aborted", "AbortError"));
+      };
+      signal?.addEventListener("abort", onAbort, { once: true });
+      void sendMessage({
+        type: "quickdigest:speech-fetch",
+        request: { url, headers, body },
+      }).then(
+        (res) => {
+          signal?.removeEventListener("abort", onAbort);
+          resolve(res as SwSpeechFetchResponse);
+        },
+        (err) => {
+          signal?.removeEventListener("abort", onAbort);
+          reject(err);
+        },
+      );
+    });
+
+    if (signal?.aborted) {
+      throw new DOMException("Aborted", "AbortError");
+    }
+    if (!rawRes.ok && rawRes.status === 0) {
+      throw new UserFacingError(rawRes.error ?? `Could not connect to speech endpoint at ${url}.`);
+    }
+    const bytes = rawRes.bodyBase64 ? base64ToBytes(rawRes.bodyBase64) : new Uint8Array(0);
+    return new Response(bytes.slice().buffer, { status: rawRes.status || 200 });
+  };
+}
+
+function defaultMp3Fetch(): typeof fetch {
+  if (typeof chrome !== "undefined" && typeof chrome.runtime?.sendMessage === "function") {
+    return chromeRuntimeSpeechFetch();
+  }
+  return fetch;
+}
+
 function chromePortStreamTransport(): SpeechStreamTransport {
   return {
     streamChunk(request, handlers, signal) {
@@ -191,7 +253,6 @@ class SpeechRender {
   failed = false;
   private bufferedSeconds = 0;
   private readonly controller = new AbortController();
-  private readonly donePromise: Promise<void>;
 
   constructor(
     readonly key: string,
@@ -204,7 +265,7 @@ class SpeechRender {
     private readonly onProgress: () => void,
     private readonly onFailure: (error: Error) => void,
   ) {
-    this.donePromise = this.run();
+    void this.run();
   }
 
   get buffered(): number {
@@ -213,10 +274,6 @@ class SpeechRender {
 
   abort(): void {
     this.controller.abort();
-  }
-
-  wait(): Promise<void> {
-    return this.donePromise;
   }
 
   private buildHeaders(): Record<string, string> {
@@ -395,7 +452,9 @@ class SpeechRender {
             flushPcm(combined);
           }
         },
-        onDone: () => undefined,
+        onDone: () => {
+          // Completion handled after stream() resolves.
+        },
       },
       this.controller.signal,
     );
@@ -486,7 +545,7 @@ export class EndpointSpeechPlayer implements SpeechPlayer {
 
     if (!this.render || this.render.key !== key || this.render.failed) {
       this.render?.abort();
-      const fetchImpl = this.deps.fetchImpl ?? fetch;
+      const fetchImpl = this.deps.fetchImpl ?? defaultMp3Fetch();
       const streamTransport = this.deps.streamTransport ?? chromePortStreamTransport();
       this.render = new SpeechRender(
         key,
@@ -496,8 +555,12 @@ export class EndpointSpeechPlayer implements SpeechPlayer {
         ctx,
         fetchImpl,
         streamTransport,
-        () => this.pump(),
-        (err) => this.handleRenderError(err),
+        () => {
+          this.pump();
+        },
+        (err) => {
+          this.handleRenderError(err);
+        },
       );
     }
 
@@ -675,6 +738,14 @@ export class EndpointSpeechPlayer implements SpeechPlayer {
       };
       src.start(Math.max(this.context.currentTime, when), offset);
       this.scheduledIndex++;
+    }
+
+    if (this.rolling && !this.render.complete && pos >= this.render.buffered - EPSILON) {
+      // Park playback on stream underrun so timeline reports waiting:true and late segments are not skipped.
+      this.positionSeconds = this.render.buffered;
+      this.rolling = false;
+      this.silenceSources();
+      return;
     }
 
     if (this.render.complete && this.currentPosition() >= this.render.buffered - EPSILON) {

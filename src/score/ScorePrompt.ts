@@ -1,4 +1,5 @@
 import { articleText } from "../article/Article";
+import { sliceCodePoints } from "../shared/TextUtils";
 import {
   SCORE_WEIGHTS,
   caveatForInput,
@@ -63,7 +64,7 @@ export function buildScorePrompt(input: ScoreInput, maxBodyChars?: number): stri
   const rawBody = input.summary.condensed ? input.summary.sourceText : articleText(input.article);
   let body = rawBody;
   if (maxBodyChars !== undefined && body.length > maxBodyChars) {
-    body = `${body.slice(0, maxBodyChars)}\n\n[Truncated for context window]`;
+    body = `${sliceCodePoints(body, 0, maxBodyChars)}\n\n[Truncated for context window]`;
   }
 
   const notes: string[] = [];

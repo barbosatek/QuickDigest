@@ -224,10 +224,11 @@ describe("PromptBuilder", () => {
       );
       expect(withoutRating).not.toContain("## 2. Signal vs. Clickbait rating");
       expect(withoutRating).toContain("ASD-STE100");
+      expect(withoutRating).not.toMatch(/\barticle\b/i);
     }
   });
 
-  it("RenderVideoRating_InterpolatesSharedWeightsAndVerdictBandsWithin40Lines", () => {
+  it("RenderVideoRating_DefaultTemplate_InterpolatesSharedWeightsAndVerdictBands", () => {
     // Arrange & Act
     const rating = renderVideoRating();
     const nonEmptyLines = rating.split("\n").filter((l) => l.trim().length > 0);

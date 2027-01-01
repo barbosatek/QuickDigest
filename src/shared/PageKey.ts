@@ -1,5 +1,4 @@
-const YOUTUBE_WATCH_HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com"]);
-const YOUTUBE_VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
+import { VIDEO_ID_PATTERN, YOUTUBE_WATCH_HOSTS } from "../youtube/YouTubeUrl";
 
 export function pageKey(url: string | undefined): string {
   if (!url) {
@@ -14,7 +13,7 @@ export function pageKey(url: string | undefined): string {
   const base = `${parsed.origin}${parsed.pathname}`;
   if (YOUTUBE_WATCH_HOSTS.has(parsed.hostname) && parsed.pathname === "/watch") {
     const videoId = parsed.searchParams.get("v");
-    if (videoId && YOUTUBE_VIDEO_ID_PATTERN.test(videoId)) {
+    if (videoId && VIDEO_ID_PATTERN.test(videoId)) {
       return `${base}?v=${videoId}`;
     }
   }

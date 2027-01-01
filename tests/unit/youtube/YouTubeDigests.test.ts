@@ -29,6 +29,8 @@ describe("YouTubeUrl", () => {
       "https://www.youtube.com/watch?v=short",
       "https://notyoutube.com/watch?v=dQw4w9WgXcQ",
       "https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ",
+      "https://youtu.be/dQw4w9WgXcQ/extra/path",
+      "ftp://youtu.be/dQw4w9WgXcQ",
     ];
     for (const url of invalid) {
       expect(videoIdFrom(url)).toBeNull();
@@ -119,16 +121,18 @@ describe("GeminiComposer", () => {
     }
   });
 
-  it("SendPromptToGemini_RetriesNotFoundAndNullResultThenSucceeds", async () => {
+  it("SendPromptToGemini_TransientNotFoundResults_RetriesUntilSuccess", async () => {
     // Arrange
     const inject = vi
       .fn()
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({ ok: false, reason: "composer-not-found" })
       .mockResolvedValueOnce({ ok: true });
+    const createTab = vi.fn().mockResolvedValue({ id: 7, url: "https://gemini.google.com/app" });
+    const getTab = vi.fn().mockResolvedValue({ id: 7, url: "https://gemini.google.com/app" });
     const host: GeminiHostAdapter = {
-      createTab: vi.fn().mockResolvedValue({ id: 7, url: "https://gemini.google.com/app" }),
-      getTab: vi.fn().mockResolvedValue({ id: 7, url: "https://gemini.google.com/app" }),
+      createTab,
+      getTab,
       injectTypePrompt: inject,
     };
 
@@ -142,7 +146,12 @@ describe("GeminiComposer", () => {
     );
 
     // Assert
+    expect(createTab).toHaveBeenCalledTimes(1);
+    expect(createTab).toHaveBeenCalledWith("https://gemini.google.com/app");
+    expect(getTab).toHaveBeenCalledTimes(3);
+    expect(getTab).toHaveBeenCalledWith(7);
     expect(inject).toHaveBeenCalledTimes(3);
+    expect(inject).toHaveBeenCalledWith(7, "My prompt");
   });
 
   it("SendPromptToGemini_SignInRedirectClosedTabOrInsertFailed_FailsImmediatelyWithout45sSpin", async () => {

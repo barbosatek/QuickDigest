@@ -29,7 +29,7 @@ describe("MarkdownRenderer", () => {
     expect(html).not.toContain("onerror");
   });
 
-  it("UserFacingMessage_MapsUserFacingAbortNotAllowedAndUnknownErrors", () => {
+  it("UserFacingMessage_VariousErrorTypes_MapsToSafeMessages", () => {
     // Arrange & Act & Assert
     expect(userFacingMessage(new UserFacingError("Exact message"))).toBe("Exact message");
     expect(userFacingMessage(new DOMException("x", "AbortError"))).toBe("Stopped.");
@@ -115,6 +115,53 @@ describe("SidePanelState", () => {
 
     // Act & Assert
     expect(state.acceptIntent(oldIntent, 40_000)).toBe(false);
+  });
+
+  it("SidePanelState_DuplicateIntentAndAutoSummarizeGuards_DeduplicatesAndRespectsConditions", () => {
+    // Arrange
+    const state = new SidePanelState({ ...DEFAULT_SETTINGS, autoSummarize: true });
+    const intent: PanelIntent = {
+      action: "quickdigest:summarize-page",
+      ts: 5000,
+    };
+
+    // Act & Assert: duplicate port + session storage delivery executes once
+    expect(state.acceptIntent(intent, 5100)).toBe(true);
+    expect(state.acceptIntent(intent, 5105)).toBe(false);
+
+    // Auto-summarize guards
+    expect(
+      state.shouldAutoSummarize({
+        url: "https://example.com/post",
+        isYouTube: false,
+        hasCachedDigest: false,
+        hasPendingIntent: false,
+      }),
+    ).toBe(true);
+    expect(
+      state.shouldAutoSummarize({
+        url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+        isYouTube: true,
+        hasCachedDigest: false,
+        hasPendingIntent: false,
+      }),
+    ).toBe(false);
+    expect(
+      state.shouldAutoSummarize({
+        url: "https://example.com/post",
+        isYouTube: false,
+        hasCachedDigest: true,
+        hasPendingIntent: false,
+      }),
+    ).toBe(false);
+    expect(
+      state.shouldAutoSummarize({
+        url: "chrome://extensions",
+        isYouTube: false,
+        hasCachedDigest: false,
+        hasPendingIntent: false,
+      }),
+    ).toBe(false);
   });
 
   it("SidePanelState_ChatTurnAbortedOrFailed_DoesNotLeaveOrphanUserMessage", async () => {

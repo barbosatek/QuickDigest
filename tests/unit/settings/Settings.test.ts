@@ -76,6 +76,17 @@ describe("Settings", () => {
     expect(loaded.speechStreamingBuffer).toBe(0);
   });
 
+  it("LoadSettings_LegacyHeadlineStyle_MigratesCleanlyToTldr", async () => {
+    // Arrange
+    const storage = makeMemoryStorage({ style: "headline" });
+
+    // Act
+    const loaded = await loadSettings(storage);
+
+    // Assert
+    expect(loaded.style).toBe("tldr");
+  });
+
   it("LoadSettings_UnmodifiedLegacyTemplatesWithCrlf_UpgradesInMemoryWithoutMutatingStorage", async () => {
     // Arrange
     const legacySummary = LEGACY_DEFAULT_SUMMARY_TEMPLATE.replace(/\n/g, "\r\n") + "  \r\n";

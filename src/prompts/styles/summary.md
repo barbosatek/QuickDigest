@@ -2,13 +2,19 @@
 id: summary
 label: Summary
 chromeType: tldr
-description: a shorter version of the article that keeps its structure and order, written as flowing prose without bullet points
-outputNoun: the shortened article
+description: a structured executive brief preserving core thesis, evidence, exact metrics, and caveats
+outputNoun: the summary
 unit: share
-articleTask: Rewrite the article above as a shorter version of at most {length}.
-videoTask: Retell the video as a shorter version of at most {length}.
-withoutWordLimitArticleTask: "Rewrite the article above as a shorter version: {length}."
-withoutWordLimitVideoTask: "Retell the video as a shorter version: {length}."
+articleTask: "Write a structured Summary of the article above (at most {length}) using ### Core Thesis (1–2 sentences), ### Key Points & Evidence (dense bullets with bold lead-ins), and ### Caveats & Bottom Line (2–3 sentences)."
+videoTask: "Write a structured Summary of the video (at most {length}) using ### Core Thesis, ### Key Points & Evidence, and ### Caveats & Bottom Line."
+withoutWordLimitArticleTask: "Write a structured Summary of the article above ({length}) using ### Core Thesis, ### Key Points & Evidence (dense bullets with bold lead-ins), and ### Caveats & Bottom Line."
+withoutWordLimitVideoTask: "Write a structured Summary of the video ({length}) using ### Core Thesis, ### Key Points & Evidence, and ### Caveats & Bottom Line."
+extraRulesArticle:
+  - "Cover the full arc (beginning, middle, and end) and include every item from any numbered list."
+  - "Copy exact numbers, units (minutes vs seconds), prices, and entity attributions accurately."
+extraRulesVideo:
+  - "Preserve concrete facts, numbers, and key arguments in order."
 ---
-- Write flowing prose. Do not use bullet points.
-- Paraphrase. Quote only short phrases.
+- Start directly with `### Core Thesis` (no meta-talk like "This {source}" or "The author").
+- Explicitly note if the {source} is satire, parody, or sarcastic humor.
+- Paraphrase concisely and keep distinct systems or tools strictly separate.

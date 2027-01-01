@@ -63,6 +63,8 @@ test.describe("QuickDigest MV3 Chrome Extension Browser E2E", () => {
                       signals: ["Concrete benchmark evidence"],
                       isSatire: false,
                       isVendorOrProductPromo: false,
+                      titleVerdict: "accurate",
+                      titleCheck: "The body backs up the headline with concrete benchmark analysis.",
                       summary: "High-signal engineering write-up.",
                       dimensions: {
                         headlineAlignment: 90,
@@ -174,9 +176,14 @@ test.describe("QuickDigest MV3 Chrome Extension Browser E2E", () => {
       );
       expect(xssTriggered).toBeUndefined();
 
-      // Assert: Article Signal Score computed and rendered with all 3 dimensions
+      // Assert: Article Signal Score computed and rendered with Title Reality Check + all 3 dimensions
       await expect(sidePanel.locator("#score-overall")).toContainText("88/100");
       await expect(sidePanel.locator("#score-verdict")).toContainText("High signal");
+      await expect(sidePanel.locator("#score-title-check-box")).toBeVisible();
+      await expect(sidePanel.locator("#score-title-verdict")).toContainText("Title confirmed");
+      await expect(sidePanel.locator("#score-title-check")).toContainText(
+        "concrete benchmark analysis",
+      );
       await expect(sidePanel.locator("#score-dimensions")).toContainText("Headline alignment");
       await expect(sidePanel.locator("#score-dimensions")).toContainText("90/100");
       await expect(sidePanel.locator("#score-dimensions")).toContainText("Evidence specificity");

@@ -9,7 +9,6 @@ import type { EvalCase, EvalSuite } from "../framework/EvalTypes";
 import {
   markdownStyleGrader,
   nonEmptyGrader,
-  notCopyingTitleGrader,
   noUnexpandedPlaceholdersGrader,
   steComplianceGrader,
 } from "../framework/Graders";
@@ -34,13 +33,10 @@ export function createSummarySuite(): EvalSuite {
     for (const length of lengths) {
       const graders = [nonEmptyGrader(), noUnexpandedPlaceholdersGrader()];
       if (type === "key-points") {
-        const expected = length === "short" ? 3 : length === "medium" ? 5 : 7;
+        const expected = length === "short" ? 4 : length === "medium" ? 6 : 8;
         graders.push(markdownStyleGrader("bullets", expected));
       } else {
         graders.push(markdownStyleGrader("prose"));
-      }
-      if (type === "headline") {
-        graders.push(notCopyingTitleGrader());
       }
       cases.push({
         id: `${type}-${length}`,
@@ -57,8 +53,8 @@ export function createSummarySuite(): EvalSuite {
     }
   }
 
-  // +2 wordLimit=false cases (headline + summary)
-  for (const type of ["headline", "summary"] as const) {
+  // +2 wordLimit=false cases (mental-model + summary)
+  for (const type of ["mental-model", "summary"] as const) {
     cases.push({
       id: `${type}-medium-no-word-limit`,
       description: `${type} (medium, wordLimit=false)`,

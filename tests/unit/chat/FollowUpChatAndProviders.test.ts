@@ -23,6 +23,8 @@ const ARTICLE: Article = {
 const SCORE: ArticleScore = {
   overall: 82,
   verdict: "high-signal",
+  titleVerdict: "accurate",
+  titleCheck: "The body backs up the headline with measured benchmarks.",
   dimensions: { headlineAlignment: 85, evidenceSpecificity: 80, reasoningBalance: 80 },
   summary: "Well-evidenced technical guide.",
   signals: ["Includes benchmarks", "Notes trade-offs"],

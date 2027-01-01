@@ -5,12 +5,14 @@ import { CustomEndpointScoreEngine } from "../../../src/score/CustomEndpointScor
 import {
   SCORE_SYSTEM_PROMPT,
   buildScorePrompt,
+  isKnownSatireUrl,
   parseScoreForInput,
   parseScoreResponse,
 } from "../../../src/score/ScorePrompt";
 import {
   caveatForInput,
   countWords,
+  titleVerdictLabel,
   verdictForScore,
   verdictLabel,
   type ScoreInput,
@@ -42,6 +44,13 @@ describe("ScoreTypes", () => {
     expect(verdictForScore(0)).toBe("clickbait");
     expect(verdictLabel("high-signal")).toBe("High signal");
     expect(verdictLabel("clickbait")).toBe("Likely clickbait");
+    expect(titleVerdictLabel("accurate")).toBe("Title confirmed");
+    expect(titleVerdictLabel("clickbait")).toBe("Clickbait title");
+    expect(titleVerdictLabel("satire")).toBe("Satire / Parody");
+    expect(isKnownSatireUrl("https://hard-drive.net/hd/video-games/xbox-dvds/")).toBe(true);
+    expect(isKnownSatireUrl("https://theonion.com/story")).toBe(true);
+    expect(isKnownSatireUrl("https://blog.cloudflare.com/post")).toBe(false);
+    expect(isKnownSatireUrl("not-a-url")).toBe(false);
     expect(countWords("  one   two\nthree  ")).toBe(3);
     expect(countWords("   ")).toBe(0);
   });
@@ -225,6 +234,47 @@ Here is the JSON result:
       evidenceSpecificity: 86,
       reasoningBalance: 80,
     });
+  });
+
+  it("ParseScoreResponse_KnownSatireDomainAndDeceptiveClickbait_EnforcesTitleVerdictAndCaps", () => {
+    // Arrange & Act: deadpan satire on hard-drive.net where 2B model missed isSatire
+    const deadpanSatire = parseScoreResponse(
+      JSON.stringify({
+        signals: ["Claims next Xbox plays DVDs"],
+        isSatire: false,
+        titleVerdict: "accurate",
+        titleCheck: "Confirms Xbox will play DVDs.",
+        summary: "Announces DVD playback.",
+        dimensions: { headlineAlignment: 90, evidenceSpecificity: 80, reasoningBalance: 70 },
+        overall: 85,
+      }),
+      null,
+      "https://hard-drive.net/hd/video-games/microsoft-xbox-dvds/",
+    );
+    const deceptiveClickbait = parseScoreResponse(
+      JSON.stringify({
+        signals: ["Basic NumPy loop tip", "Pitches $49 course"],
+        isSatire: false,
+        isVendorOrProductPromo: true,
+        titleVerdict: "exaggerated",
+        titleCheck: "Headline promises replacing GPUs forever; body only shows NumPy addition.",
+        headlineTier: "deceptive-clickbait",
+        summary: "Exaggerated hype post.",
+        dimensions: { headlineAlignment: 30, evidenceSpecificity: 60, reasoningBalance: 40 },
+        overall: 55,
+      }),
+      null,
+    );
+
+    // Assert
+    expect(deadpanSatire?.overall).toBe(62);
+    expect(deadpanSatire?.verdict).toBe("mixed");
+    expect(deadpanSatire?.titleVerdict).toBe("satire");
+    expect(deadpanSatire?.titleCheck).toContain("Satire/parody article:");
+    expect(deceptiveClickbait?.overall).toBe(24);
+    expect(deceptiveClickbait?.verdict).toBe("clickbait");
+    expect(deceptiveClickbait?.titleVerdict).toBe("clickbait");
+    expect(deceptiveClickbait?.titleCheck).toContain("replacing GPUs forever");
   });
 
   it("ParseScoreResponse_InvalidOrIncompleteJson_ReturnsNull", () => {

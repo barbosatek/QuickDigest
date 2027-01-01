@@ -378,6 +378,76 @@ button.full-width {
   color: var(--text);
 }
 
+.title-check-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  border-left: 3px solid var(--accent);
+}
+
+.title-check-box[data-title-verdict="accurate"] {
+  border-left-color: var(--success-text);
+  background: var(--success-bg);
+}
+
+.title-check-box[data-title-verdict="punchy-but-fair"] {
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.title-check-box[data-title-verdict="exaggerated"] {
+  border-left-color: var(--warn-text);
+  background: var(--warn-bg);
+}
+
+.title-check-box[data-title-verdict="clickbait"] {
+  border-left-color: var(--danger-text);
+  background: var(--danger-bg);
+}
+
+.title-check-box[data-title-verdict="satire"] {
+  border-left-color: #7c3aed;
+  background: rgba(124, 58, 237, 0.1);
+}
+
+.title-verdict-pill {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.title-check-box[data-title-verdict="accurate"] .title-verdict-pill {
+  color: var(--success-text);
+}
+
+.title-check-box[data-title-verdict="punchy-but-fair"] .title-verdict-pill {
+  color: var(--accent-text);
+}
+
+.title-check-box[data-title-verdict="exaggerated"] .title-verdict-pill {
+  color: var(--warn-text);
+}
+
+.title-check-box[data-title-verdict="clickbait"] .title-verdict-pill {
+  color: var(--danger-text);
+}
+
+.title-check-box[data-title-verdict="satire"] .title-verdict-pill {
+  color: #7c3aed;
+}
+
+.title-check-text {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
 .score-dimensions {
   margin: 0;
   display: flex;
@@ -454,7 +524,28 @@ button.full-width {
 
 .markdown {
   font-size: 13.5px;
-  line-height: 1.6;
+  line-height: 1.62;
+  color: var(--text);
+}
+
+.markdown h3 {
+  margin: 14px 0 6px;
+  padding-bottom: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent-text);
+  border-bottom: 1px solid var(--border);
+}
+
+.markdown strong {
+  font-weight: 650;
+  color: var(--text);
+}
+
+.markdown p {
+  margin: 0 0 8px;
 }
 
 .markdown > :first-child {
@@ -468,11 +559,11 @@ button.full-width {
 .markdown ul,
 .markdown ol {
   padding-left: 18px;
-  margin: 6px 0;
+  margin: 6px 0 10px;
 }
 
 .markdown li {
-  margin-bottom: 6px;
+  margin-bottom: 7px;
 }
 
 .markdown li:last-child {

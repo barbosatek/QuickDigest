@@ -3,7 +3,13 @@ import { articleText } from "../article/Article";
 import { extractArticle } from "../article/ExtractArticle";
 import { buildVideoPrompt } from "../prompts/PromptBuilder";
 import { enginesFor } from "../providers/ProviderFactory";
-import { MIN_SCORE_WORDS, countWords, verdictLabel, type ArticleScore } from "../score/ScoreTypes";
+import {
+  MIN_SCORE_WORDS,
+  countWords,
+  titleVerdictLabel,
+  verdictLabel,
+  type ArticleScore,
+} from "../score/ScoreTypes";
 import {
   endpointPermissionPattern,
   isEndpointComplete,
@@ -143,6 +149,16 @@ function renderScore(
   const verdictEl = byId("score-verdict");
   verdictEl.textContent = score ? verdictLabel(score.verdict) : "";
   verdictEl.hidden = !score;
+  const titleCheckBox = byId("score-title-check-box");
+  if (score?.titleCheck) {
+    titleCheckBox.hidden = false;
+    titleCheckBox.dataset.titleVerdict = score.titleVerdict;
+    byId("score-title-verdict").textContent = titleVerdictLabel(score.titleVerdict);
+    byId("score-title-check").textContent = score.titleCheck;
+  } else {
+    titleCheckBox.hidden = true;
+    titleCheckBox.dataset.titleVerdict = "";
+  }
   byId("score-summary").textContent = score ? score.summary : (note ?? "");
   const dimsEl = byId("score-dimensions");
   dimsEl.innerHTML = "";
@@ -336,7 +352,7 @@ async function runArticleScore(force = false): Promise<void> {
   try {
     const bundle = await enginesFor(state.currentSettings);
     const score = await bundle.score.score(
-      { article: digest.article, summary: digest.summary },
+      { article: digest.article, summary: digest.summary, url: currentTabUrl },
       scoreCtrl.signal,
     );
     state.setScore(score);

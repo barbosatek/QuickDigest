@@ -53,11 +53,13 @@ Article:
 ### Key points (`key-points`)
 
 ```text
-Summarize the article above as a Markdown bulleted list of exactly 5 key points.
-- Make the first bullet the article's main conclusion.
-- Order the remaining bullets from most to least important.
-- Put one idea in each bullet, in one or two sentences. Do not nest bullets.
-- Keep concrete facts: numbers, names, and results.
+Summarize the article above using ### Main Takeaway (1 bullet), ### Key Points (6 bullets), and ### Caveats & Conclusion (1–2 bullets).
+- Start directly with `### Main Takeaway` (no meta-talk like "This article" or "The author").
+- Start every bullet with a bold 2–5 word anchor (`- **Anchor:** Claim and concrete evidence.`).
+- If the article is satire or humor, note that in the first bullet so jokes are not stated as literal fact.
+- Put one focused idea in each bullet in one or two crisp sentences. Do not nest bullets.
+- Cover the entire article from start to finish (including late benchmarks, prices, and every item in any numbered list).
+- Keep exact numbers, units (minutes vs seconds), names, and results; never conflate distinct systems or tools.
 - Use only information from the article.
 - Write in English.
 - Output only the list, with no title or introduction.
@@ -66,38 +68,46 @@ Summarize the article above as a Markdown bulleted list of exactly 5 key points.
 ### TL;DR (`tldr`)
 
 ```text
-Write a TL;DR of the article above: one paragraph of 3 sentences.
-- Start with the article's main conclusion.
-- Then give the most important reasons or evidence for it.
-- Write plain prose: no bullets, no headings, and no "TL;DR:" label.
+Write a high-recall TL;DR of the article above in about 5 sentences, starting with **Bottom line:** followed by compact bullets for **Core breakdown:**, **Key data & specifics:**, and **Caveats & takeaway:**.
+- Start directly with `**Bottom line:**` stating the core thesis or outcome.
+- Never use meta-talk ("This article discusses", "The author explains").
+- Keep distinct named tools, metrics, and caveats strictly accurate and separate.
+- Cover the full article (intro, middle, and ending) and keep exact numbers, units, prices, and named items.
+- If the article is satire or humor, explicitly label it in the Bottom line.
 - Use only information from the article.
 - Write in English.
-- Output only the paragraph, with no title or introduction.
-```
-
-### One liner (`headline`)
-
-```text
-Write one sentence of at most 17 words that states the main point of the article above.
-- State what the article concludes, not what it is about.
-- Do not reuse the article's title.
-- Write plain text: no Markdown and no quotation marks.
-- Use only information from the article.
-- Write in English.
-- Output only the sentence, with no title or introduction.
+- Output only the TL;DR brief, with no title or introduction.
 ```
 
 ### Summary (`summary`)
 
 ```text
-Rewrite the article above as a shorter version of at most 240 words, in two or three paragraphs.
+Write a structured Summary of the article above (at most 240 words, in two or three paragraphs) using ### Core Thesis (1–2 sentences), ### Key Points & Evidence (dense bullets with bold lead-ins), and ### Caveats & Bottom Line (2–3 sentences).
 - Stay under the word limit: keep only the main points, and drop examples, anecdotes, asides, and repetition.
 - Keep the article's order. Use its section headings as "##" headings only if the limit is 300 words or more.
-- Write flowing prose. Do not use bullet points.
-- Paraphrase. Quote only short phrases.
+- Start directly with `### Core Thesis` (no meta-talk like "This article" or "The author").
+- Explicitly note if the article is satire, parody, or sarcastic humor.
+- Paraphrase concisely and keep distinct systems or tools strictly separate.
+- Cover the full arc (beginning, middle, and end) and include every item from any numbered list.
+- Copy exact numbers, units (minutes vs seconds), prices, and entity attributions accurately.
 - Use only information from the article.
 - Write in English.
-- Output only the shortened article, with no title or introduction.
+- Output only the summary, with no title or introduction.
+```
+
+### Mental model (`mental-model`)
+
+```text
+Distill the article above into a structured Mental Model with ### Core Frame (1–2 sentences), ### Key Drivers & Evidence (6 bullets with bold anchors), and ### Boundaries & Takeaway (2–3 short bullets).
+- Start directly with `### Core Frame` (no preamble or meta-talk like "This article" or "The author").
+- Start every bullet in `### Key Drivers & Evidence` with a bold 2–5 word anchor (`- **Anchor:**`).
+- Keep distinct named systems, tools, and metrics strictly separate; never conflate separate mechanisms.
+- Capture stated limits, trade-offs, and practical takeaways in `### Boundaries & Takeaway`.
+- Preserve exact numbers, units (minutes vs seconds), benchmarks, prices, and named systems from across the entire article.
+- Never invent how-to steps for personal essays or satire; explicitly label satire or humor in Core Frame.
+- Use only information from the article.
+- Write in English.
+- Output only the mental model, with no title or introduction.
 ```
 
 ## Incomplete-Input & No-Video-Access Notes

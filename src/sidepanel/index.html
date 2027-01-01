@@ -43,8 +43,8 @@
           <select id="summary-type" aria-label="Summary style">
             <option value="key-points">Key points</option>
             <option value="tldr">TL;DR</option>
-            <option value="headline">One liner</option>
             <option value="summary">Summary</option>
+            <option value="mental-model">Mental model</option>
           </select>
           <select id="summary-length" aria-label="Summary length">
             <option value="short">Short</option>
@@ -77,6 +77,10 @@
             <strong id="score-overall" class="score-value"></strong>
           </div>
           <span id="score-verdict" class="badge" hidden></span>
+        </div>
+        <div id="score-title-check-box" class="title-check-box" hidden>
+          <span id="score-title-verdict" class="title-verdict-pill"></span>
+          <p id="score-title-check" class="title-check-text"></p>
         </div>
         <p id="score-summary" class="score-summary"></p>
         <dl id="score-dimensions" class="score-dimensions" hidden></dl>

@@ -166,7 +166,12 @@ export async function loadSettings(
 
   return {
     provider: raw.provider === "custom" ? "custom" : "chrome",
-    style: isSummaryType(raw.style) ? raw.style : DEFAULT_SETTINGS.style,
+    style:
+      raw.style === "headline"
+        ? "tldr"
+        : isSummaryType(raw.style)
+          ? raw.style
+          : DEFAULT_SETTINGS.style,
     length: isSummaryLength(raw.length) ? raw.length : DEFAULT_SETTINGS.length,
     simplifiedEnglish:
       typeof raw.simplifiedEnglish === "boolean"

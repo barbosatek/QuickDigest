@@ -14,8 +14,8 @@ import articleSourceRaw from "./sources/article.md?raw";
 import videoSourceRaw from "./sources/video.md?raw";
 import keyPointsRaw from "./styles/key-points.md?raw";
 import tldrRaw from "./styles/tldr.md?raw";
-import oneLinerRaw from "./styles/one-liner.md?raw";
 import summaryRaw from "./styles/summary.md?raw";
+import mentalModelRaw from "./styles/mental-model.md?raw";
 import wordLimitRaw from "./sizes/word-limit.md?raw";
 import structuralRaw from "./sizes/structural.md?raw";
 import steRaw from "./writing/ste.md?raw";
@@ -222,21 +222,21 @@ export const STRUCTURAL_SIZE_PIECE = loadStructuralPiece(structuralRaw);
 
 const keyPointsPiece = loadStylePiece(keyPointsRaw, "styles/key-points.md");
 const tldrPiece = loadStylePiece(tldrRaw, "styles/tldr.md");
-const oneLinerPiece = loadStylePiece(oneLinerRaw, "styles/one-liner.md");
 const summaryPiece = loadStylePiece(summaryRaw, "styles/summary.md");
+const mentalModelPiece = loadStylePiece(mentalModelRaw, "styles/mental-model.md");
 
 export const STYLE_ORDER: readonly SummaryType[] = [
   "key-points",
   "tldr",
-  "headline",
   "summary",
+  "mental-model",
 ] as const;
 
 export const STYLE_PIECES: Record<SummaryType, StylePiece> = {
   "key-points": keyPointsPiece,
   tldr: tldrPiece,
-  headline: oneLinerPiece,
   summary: summaryPiece,
+  "mental-model": mentalModelPiece,
 };
 
 export const SUMMARY_STYLES: Record<
@@ -253,15 +253,15 @@ export const SUMMARY_STYLES: Record<
     chromeType: tldrPiece.chromeType,
     description: tldrPiece.description,
   },
-  headline: {
-    label: oneLinerPiece.label,
-    chromeType: oneLinerPiece.chromeType,
-    description: oneLinerPiece.description,
-  },
   summary: {
     label: summaryPiece.label,
     chromeType: summaryPiece.chromeType,
     description: summaryPiece.description,
+  },
+  "mental-model": {
+    label: mentalModelPiece.label,
+    chromeType: mentalModelPiece.chromeType,
+    description: mentalModelPiece.description,
   },
 };
 

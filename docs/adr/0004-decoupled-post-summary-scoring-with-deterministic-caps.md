@@ -11,8 +11,8 @@ QuickDigest provides an Article Signal Score (0–100) evaluating argument subst
 
 We will:
 1. Run Article Signal Score as an independent, sequential post-summary request under its own `AbortController`, using a fixed system rubric isolated from user summary templates.
-2. Require a Reason-First JSON Schema (observed signals, satire/vendor flags, evidence/headline tiers, summary, dimensions, then overall score) and apply provider-specific body caps (`5,500`-char fallback on Chrome quota error, `2,500` chars on macOS, `24,000` chars on Custom endpoints).
-3. Enforce Deterministic Score Caps in code after parsing: clamp `overall` to `min(explicitOverall, weightedOverall)` using fixed weights (`35%` headline alignment, `45%` evidence specificity, `20%` reasoning balance) and apply a strict precedence ladder of floor/ceiling rules (satire `50–62`, deceptive headline `<= 24`, weak evidence `<= 49`, vendor promo `<= 45` or `<= 68` with strong evidence, sub-75 evidence `<= 72`).
+2. Require a Reason-First JSON Schema (observed signals, satire/vendor flags, `titleVerdict` and 1-sentence `titleCheck` verifying or debunking the headline against the body, evidence/headline tiers, summary, dimensions, then overall score) and apply provider-specific body caps (`5,500`-char fallback on Chrome quota error, `2,500` chars on macOS, `24,000` chars on Custom endpoints).
+3. Enforce Deterministic Score Caps in code after parsing: clamp `overall` to `min(explicitOverall, weightedOverall)` using fixed weights (`35%` headline alignment, `45%` evidence specificity, `20%` reasoning balance) and apply a strict precedence ladder of floor/ceiling rules (known satire domains or `isSatire` `50–62` with `titleVerdict: "satire"`, deceptive/clickbait headline `<= 24` with `titleVerdict: "clickbait"`, weak evidence `<= 49`, vendor promo `<= 45` or `<= 68` with strong evidence, sub-75 evidence `<= 72`).
 4. Fail soft on scoring errors without discarding the already-rendered summary.
 
 ## Consequences

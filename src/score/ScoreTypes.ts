@@ -2,6 +2,7 @@ import type { Article } from "../article/Article";
 import type { SummaryResult } from "../summarize/SummaryTypes";
 
 export type ScoreVerdict = "high-signal" | "mixed" | "low-signal" | "clickbait";
+export type TitleVerdict = "accurate" | "punchy-but-fair" | "exaggerated" | "clickbait" | "satire";
 export type ScoreCaveat = "preview-only" | "condensed" | null;
 
 export interface ScoreDimensions {
@@ -13,6 +14,8 @@ export interface ScoreDimensions {
 export interface ArticleScore {
   overall: number;
   verdict: ScoreVerdict;
+  titleVerdict: TitleVerdict;
+  titleCheck: string;
   dimensions: ScoreDimensions;
   summary: string;
   signals: string[];
@@ -22,6 +25,7 @@ export interface ArticleScore {
 export interface ScoreInput {
   article: Article;
   summary: SummaryResult;
+  url?: string;
 }
 
 export interface ArticleScoreEngine {
@@ -70,6 +74,18 @@ export function verdictForScore(overall: number): ScoreVerdict {
 export function verdictLabel(verdict: ScoreVerdict): string {
   const found = SCORE_VERDICT_BANDS.find((band) => band.verdict === verdict);
   return found ? found.label : "Likely clickbait";
+}
+
+const TITLE_VERDICT_LABELS: Record<TitleVerdict, string> = {
+  accurate: "Title confirmed",
+  "punchy-but-fair": "Punchy but fair",
+  exaggerated: "Title exaggerated",
+  clickbait: "Clickbait title",
+  satire: "Satire / Parody",
+};
+
+export function titleVerdictLabel(verdict: TitleVerdict): string {
+  return TITLE_VERDICT_LABELS[verdict];
 }
 
 export function caveatForInput(input: ScoreInput): ScoreCaveat {

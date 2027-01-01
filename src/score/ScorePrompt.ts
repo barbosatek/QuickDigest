@@ -7,17 +7,42 @@ import {
   type ArticleScore,
   type ScoreCaveat,
   type ScoreInput,
+  type TitleVerdict,
 } from "./ScoreTypes";
 
-export const SCORE_SYSTEM_PROMPT = `Evaluate the article's substance versus clickbait framing using ONLY the provided text (not external fact-checking).
+export const KNOWN_SATIRE_DOMAINS: readonly string[] = [
+  "theonion.com",
+  "hard-drive.net",
+  "babylonbee.com",
+  "clickhole.com",
+  "reductress.com",
+  "mcsweeneys.net",
+  "thebeaverton.com",
+  "newsthump.com",
+  "waterfordwhispersnews.com",
+];
+
+export function isKnownSatireUrl(url?: string): boolean {
+  if (!url) return false;
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return KNOWN_SATIRE_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`));
+  } catch {
+    return false;
+  }
+}
+
+export const SCORE_SYSTEM_PROMPT = `Evaluate an article's substance and explicitly verify whether its headline matches what the body actually says. Use ONLY the provided text (not external fact-checking).
 Return ONLY a single valid JSON object (no markdown fences, no commentary, no <think> tags) with these exact keys:
 {
-  "signals": ["short concrete observation 1", "short concrete observation 2"],
+  "signals": ["concrete observation 1 from body", "concrete observation 2 from body"],
   "isSatire": false,
   "isVendorOrProductPromo": false,
+  "titleVerdict": "accurate" | "punchy-but-fair" | "exaggerated" | "clickbait" | "satire",
+  "titleCheck": "One crisp sentence confirming how the body backs up the title, OR debunking the gap between the title's promise and what the body actually delivers.",
   "evidenceTier": "strong-primary" | "moderate-or-secondary" | "weak-or-unverified" | "deceptive-or-filler",
   "headlineTier": "accurate" | "slightly-punchy" | "overstated-unproven" | "deceptive-clickbait",
-  "summary": "1-2 sentence explanation of the rating.",
+  "summary": "1-2 sentence overall assessment of substance vs framing.",
   "dimensions": {
     "headlineAlignment": 0-100,
     "evidenceSpecificity": 0-100,
@@ -25,9 +50,12 @@ Return ONLY a single valid JSON object (no markdown fences, no commentary, no <t
   },
   "overall": 0-100
 }
-Protect serious journalism, science reporting, and magazine essays from false penalties for vivid headlines or absent benchmarks.
-Never rate obvious satire or parody as clickbait; mark isSatire: true instead.
-Bands: 75-100 High signal, 50-74 Mixed / Opinion, 25-49 Weak / Fluff, 0-24 Likely clickbait.`;
+Strict Calibration Rules:
+1. SATIRE FIRST: Check URL and body for parody/satire before anything else. Satire publications (The Onion, Hard Drive, Babylon Bee, McSweeney's) or deadpan absurd premises with mocking fake quotes MUST set isSatire: true, isVendorOrProductPromo: false, titleVerdict: "satire", and overall 50-62. Never mark satire as clickbait.
+2. TITLE VERDICT CONSISTENCY: If the body delivers on a dramatic or playful headline, use titleVerdict: "punchy-but-fair" (not "clickbait"). Use "exaggerated" if the title overstates the body. Use "clickbait" ONLY when the title makes a false promise, withholds the point, or baits-and-switches.
+3. VENDOR PROMOS: Check the entire article including ending CTAs. Product launches, company announcements, affiliate listicles, or posts pitching the author's own tool/SaaS MUST set isVendorOrProductPromo: true.
+4. EVIDENCE CALIBRATION: 80-95 primary benchmarks/data/code specifics; 55-74 practical advice/personal essays/vendor launches without independent benchmarks; 25-49 generic listicles/self-promo pitches; 0-24 pure filler or bait-and-switch.
+5. Bands: 75-100 High signal, 50-74 Mixed / Opinion / Satire, 25-49 Weak / Fluff, 0-24 Likely clickbait.`;
 
 export const SCORE_JSON_SCHEMA = {
   type: "object",
@@ -36,6 +64,8 @@ export const SCORE_JSON_SCHEMA = {
     "signals",
     "isSatire",
     "isVendorOrProductPromo",
+    "titleVerdict",
+    "titleCheck",
     "evidenceTier",
     "headlineTier",
     "summary",
@@ -46,6 +76,11 @@ export const SCORE_JSON_SCHEMA = {
     signals: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 4 },
     isSatire: { type: "boolean" },
     isVendorOrProductPromo: { type: "boolean" },
+    titleVerdict: {
+      type: "string",
+      enum: ["accurate", "punchy-but-fair", "exaggerated", "clickbait", "satire"],
+    },
+    titleCheck: { type: "string" },
     evidenceTier: {
       type: "string",
       enum: [
@@ -89,6 +124,7 @@ export function buildScorePrompt(input: ScoreInput, maxBodyChars?: number): stri
   }
 
   const lines = [
+    ...(input.url ? [`URL: ${input.url}`] : []),
     `Title: ${input.article.title}`,
     `Author: ${input.article.author?.trim() || "Unknown"}`,
     ...(notes.length ? ["", ...notes] : []),
@@ -183,7 +219,40 @@ function collapseWhitespace(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
 
-function parseScoreObject(parsed: unknown, caveat: ScoreCaveat): ArticleScore | null {
+const VALID_TITLE_VERDICTS = new Set<TitleVerdict>([
+  "accurate",
+  "punchy-but-fair",
+  "exaggerated",
+  "clickbait",
+  "satire",
+]);
+
+function normalizeTitleVerdict(
+  raw: unknown,
+  isSatire: boolean,
+  isClickbaitHeadline: boolean,
+  headlineTier: unknown,
+  headlineAlignment: number,
+): TitleVerdict {
+  if (isSatire) return "satire";
+  if (isClickbaitHeadline) return "clickbait";
+  if (typeof raw === "string" && VALID_TITLE_VERDICTS.has(raw as TitleVerdict)) {
+    return raw as TitleVerdict;
+  }
+  if (headlineTier === "overstated-unproven" || headlineAlignment < 50) {
+    return "exaggerated";
+  }
+  if (headlineTier === "slightly-punchy" || headlineAlignment < 75) {
+    return "punchy-but-fair";
+  }
+  return "accurate";
+}
+
+function parseScoreObject(
+  parsed: unknown,
+  caveat: ScoreCaveat,
+  url?: string,
+): ArticleScore | null {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     return null;
   }
@@ -223,12 +292,19 @@ function parseScoreObject(parsed: unknown, caveat: ScoreCaveat): ArticleScore | 
   const baseOverall =
     explicitOverall === null ? weightedOverall : Math.min(explicitOverall, weightedOverall);
 
+  const isSatire = obj.isSatire === true || obj.titleVerdict === "satire" || isKnownSatireUrl(url);
+  const isClickbaitHeadline =
+    !isSatire &&
+    (headlineAlignment <= 24 ||
+      obj.titleVerdict === "clickbait" ||
+      obj.headlineTier === "deceptive-clickbait");
+
   let floor = 0;
   let ceiling = 100;
-  if (obj.isSatire === true) {
+  if (isSatire) {
     floor = 50;
     ceiling = 62;
-  } else if (headlineAlignment <= 24) {
+  } else if (isClickbaitHeadline) {
     ceiling = 24;
   } else if (evidenceSpecificity < 50 || (headlineAlignment < 50 && evidenceSpecificity < 70)) {
     ceiling = 49;
@@ -239,9 +315,26 @@ function parseScoreObject(parsed: unknown, caveat: ScoreCaveat): ArticleScore | 
   }
 
   const overall = Math.max(floor, Math.min(baseOverall, ceiling));
+  const titleVerdict = normalizeTitleVerdict(
+    obj.titleVerdict,
+    isSatire,
+    isClickbaitHeadline,
+    obj.headlineTier,
+    headlineAlignment,
+  );
+  const rawTitleCheck =
+    typeof obj.titleCheck === "string" ? collapseWhitespace(obj.titleCheck) : "";
+  const titleCheck = rawTitleCheck
+    ? isSatire && !/satir|parod|joke|humor/i.test(rawTitleCheck)
+      ? `Satire/parody article: ${rawTitleCheck}`
+      : rawTitleCheck
+    : summary;
+
   return {
     overall,
     verdict: verdictForScore(overall),
+    titleVerdict,
+    titleCheck,
     dimensions: {
       headlineAlignment,
       evidenceSpecificity,
@@ -253,7 +346,11 @@ function parseScoreObject(parsed: unknown, caveat: ScoreCaveat): ArticleScore | 
   };
 }
 
-export function parseScoreResponse(raw: string, caveat: ScoreCaveat): ArticleScore | null {
+export function parseScoreResponse(
+  raw: string,
+  caveat: ScoreCaveat,
+  url?: string,
+): ArticleScore | null {
   for (const jsonSlice of extractJsonCandidates(raw)) {
     let parsed: unknown;
     try {
@@ -261,7 +358,7 @@ export function parseScoreResponse(raw: string, caveat: ScoreCaveat): ArticleSco
     } catch {
       continue;
     }
-    const score = parseScoreObject(parsed, caveat);
+    const score = parseScoreObject(parsed, caveat, url);
     if (score) {
       return score;
     }
@@ -270,5 +367,5 @@ export function parseScoreResponse(raw: string, caveat: ScoreCaveat): ArticleSco
 }
 
 export function parseScoreForInput(raw: string, input: ScoreInput): ArticleScore | null {
-  return parseScoreResponse(raw, caveatForInput(input));
+  return parseScoreResponse(raw, caveatForInput(input), input.url);
 }

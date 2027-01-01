@@ -122,7 +122,7 @@ describe("Eval Runner and SummarySuite", () => {
     // Act
     const baseline = await runEvalSuite(suite, {
       filter: "key-points-short",
-      execute: async () => "- Main point one.\n- Point two.\n- Point three.",
+      execute: async () => "- Main point one.\n- Point two.\n- Point three.\n- Point four.",
     });
     const regressed = await runEvalSuite(suite, {
       filter: "key-points-short",

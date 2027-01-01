@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QuickDigest</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <strong>QuickDigest</strong>
+        <span id="target-title" class="target-title"></span>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="open-quick-settings" title="Quick settings">⚙</button>
+        <button type="button" id="open-options" title="All settings">Options</button>
+      </div>
+    </header>
+
+    <main class="panel-body">
+      <div id="status-banner" class="status-banner" role="status" aria-live="polite" hidden></div>
+      <div id="preview-banner" class="preview-banner" hidden>
+        Preview only — Medium showed just part of this members-only story.
+      </div>
+
+      <section id="controls" class="controls">
+        <div class="control-row">
+          <select id="summary-type" aria-label="Summary style">
+            <option value="key-points">Key points</option>
+            <option value="tldr">TL;DR</option>
+            <option value="headline">One liner</option>
+            <option value="summary">Summary</option>
+          </select>
+          <select id="summary-length" aria-label="Summary length">
+            <option value="short">Short</option>
+            <option value="medium" selected>Medium</option>
+            <option value="long">Long</option>
+          </select>
+        </div>
+        <div class="control-row toggles">
+          <label><input type="checkbox" id="word-limit" checked /> Word limit</label>
+          <label><input type="checkbox" id="ste-toggle" /> STE</label>
+        </div>
+        <button type="button" id="summarize-btn" class="primary">Summarize this article</button>
+      </section>
+
+      <section id="youtube-preview" class="card" hidden>
+        <h3>YouTube Video Prompt Preview</h3>
+        <pre id="youtube-prompt-text"></pre>
+      </section>
+
+      <section id="score-card" class="card" hidden>
+        <div class="score-header">
+          <strong id="score-overall"></strong>
+          <span id="score-verdict" class="badge"></span>
+        </div>
+        <p id="score-summary"></p>
+        <ul id="score-signals"></ul>
+        <p id="score-caveat" class="hint" hidden></p>
+        <button type="button" id="score-action-btn" hidden></button>
+      </section>
+
+      <section id="result" class="card" hidden>
+        <div class="result-toolbar">
+          <button type="button" id="copy-btn">Copy</button>
+          <button type="button" id="regenerate-btn">Regenerate</button>
+        </div>
+        <article id="summary-output" class="markdown"></article>
+      </section>
+
+      <section id="speech-bar" class="card" hidden>
+        <div class="control-row">
+          <select id="speech-source" aria-label="Read aloud source">
+            <option value="summary">Summary</option>
+            <option value="article">Full article</option>
+          </select>
+          <select id="speech-rate" aria-label="Playback speed">
+            <option value="0.75">0.75×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.25">1.25×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+          </select>
+          <button type="button" id="speech-play-btn">Read aloud</button>
+          <button type="button" id="speech-stop-btn" hidden>Stop</button>
+        </div>
+        <div class="control-row">
+          <button type="button" id="speech-back-btn">-15s</button>
+          <input type="range" id="speech-seek" min="0" max="100" value="0" aria-label="Seek audio" />
+          <button type="button" id="speech-fwd-btn">+15s</button>
+          <span id="speech-time" class="hint">0:00 / ~0:00</span>
+        </div>
+      </section>
+
+      <section id="chat-section" class="card" hidden>
+        <h3>Follow-up chat</h3>
+        <div id="chat-messages" class="chat-messages"></div>
+        <div class="chat-input-row">
+          <textarea id="chat-input" rows="2" placeholder="Ask a follow-up question…"></textarea>
+          <button type="button" id="chat-send-btn" class="primary">Send</button>
+        </div>
+      </section>
+    </main>
+
+    <div id="quick-settings-modal" class="modal" hidden>
+      <div class="modal-card">
+        <h3>Quick Settings</h3>
+        <label>
+          AI Provider
+          <select id="qs-provider">
+            <option value="chrome">Chrome on-device</option>
+            <option value="custom">Custom endpoint</option>
+          </select>
+        </label>
+        <label>
+          Speech Provider
+          <select id="qs-speech-provider">
+            <option value="browser">Browser voices</option>
+            <option value="endpoint">Custom speech endpoint</option>
+          </select>
+        </label>
+        <div class="modal-actions">
+          <button type="button" id="qs-save" class="primary">Save</button>
+          <button type="button" id="qs-close">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./sidepanel.ts"></script>
+  </body>
+</html>

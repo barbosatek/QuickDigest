@@ -102,6 +102,35 @@ describe("ChromeChatEngine", () => {
     expect(secondInitialPrompts[1]).toEqual({ role: "user", content: "What is the main topic?" });
     expect(secondInitialPrompts[2]).toEqual({ role: "assistant", content: "Caching trade-offs." });
   });
+
+  it("ChromeChatEngine_MissingUnavailableOrDoubleQuotaOverflow_ThrowsUserFacingError", async () => {
+    // Arrange
+    const noApi = new ChromeChatEngine(DEFAULT_CHAT_TEMPLATE, "en", {});
+    const unavailable = new ChromeChatEngine(DEFAULT_CHAT_TEMPLATE, "en", {
+      languageModel: {
+        availability: vi.fn().mockResolvedValue("unavailable"),
+        create: vi.fn(),
+      },
+    });
+    const doubleOverflow = new ChromeChatEngine(DEFAULT_CHAT_TEMPLATE, "en", {
+      languageModel: {
+        availability: vi.fn().mockResolvedValue("available"),
+        create: vi.fn().mockRejectedValue(new DOMException("Too big", "QuotaExceededError")),
+      },
+    });
+    const progress = { onStatus: () => undefined, onText: () => undefined };
+
+    // Act & Assert
+    await expect(noApi.start(CONTEXT, progress, new AbortController().signal)).rejects.toThrow(
+      UserFacingError,
+    );
+    await expect(
+      unavailable.start(CONTEXT, progress, new AbortController().signal),
+    ).rejects.toThrow(UserFacingError);
+    await expect(
+      doubleOverflow.start(CONTEXT, progress, new AbortController().signal),
+    ).rejects.toThrow(UserFacingError);
+  });
 });
 
 describe("CustomEndpointChatEngine", () => {

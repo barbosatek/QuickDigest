@@ -1,4 +1,5 @@
 import type { EndpointSettings } from "../settings/Settings";
+import { debugError, debugLog, debugWarn } from "../shared/DebugLog";
 import { isErrorNamed, sliceCodePoints, sleepWithAbort } from "../shared/TextUtils";
 import { UserFacingError } from "../shared/UserFacingError";
 
@@ -132,6 +133,15 @@ export async function streamChatCompletion(options: StreamChatOptions): Promise<
     bodyObj.temperature = options.temperature;
   }
 
+  const startedAt = Date.now();
+  debugLog("ai-client", "request", {
+    url,
+    model: bodyObj.model,
+    stream: bodyObj.stream,
+    messageCount: options.messages.length,
+    temperature: options.temperature,
+  });
+
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     let response: Response;
     try {
@@ -143,8 +153,14 @@ export async function streamChatCompletion(options: StreamChatOptions): Promise<
       });
     } catch (error) {
       if (isErrorNamed(error, "AbortError")) {
+        debugLog("ai-client", "aborted", { url, durationMs: Date.now() - startedAt });
         throw error;
       }
+      debugError("ai-client", "network-error", {
+        url,
+        durationMs: Date.now() - startedAt,
+        error: error instanceof Error ? error.message : String(error),
+      });
       throw new UserFacingError(
         `Could not reach AI endpoint at ${url}. Check the URL and network.`,
       );
@@ -152,6 +168,7 @@ export async function streamChatCompletion(options: StreamChatOptions): Promise<
 
     if ((response.status === 429 || response.status === 503) && attempt < MAX_RETRIES) {
       const delayMs = baseDelay * 2 ** attempt;
+      debugWarn("ai-client", "retry", { status: response.status, attempt: attempt + 1, delayMs });
       options.onRetry?.(attempt + 1, delayMs, response.status);
       await sleepWithAbort(delayMs, options.signal);
       continue;
@@ -159,22 +176,42 @@ export async function streamChatCompletion(options: StreamChatOptions): Promise<
 
     if (!response.ok) {
       const detail = await parseErrorBody(response);
+      debugError("ai-client", "http-error", {
+        status: response.status,
+        detail,
+        durationMs: Date.now() - startedAt,
+      });
       throw new UserFacingError(`AI endpoint error (${response.status}): ${detail}`);
     }
 
     const contentType = response.headers.get("content-type") ?? "";
     if (contentType.includes("application/json")) {
       const json = (await response.json()) as {
-        choices?: Array<{ message?: { content?: string } }>;
+        choices?: Array<{ message?: { content?: string; reasoning_content?: string } }>;
       };
-      const text = json.choices?.[0]?.message?.content ?? "";
+      const message = json.choices?.[0]?.message;
+      const text = message?.content ?? "";
       if (text) {
         options.onText(text);
       }
+      debugLog("ai-client", "complete", {
+        status: response.status,
+        mode: "json",
+        outputChars: text.length,
+        hasReasoningContent: Boolean(message?.reasoning_content),
+        durationMs: Date.now() - startedAt,
+      });
       return text;
     }
 
-    return readEventStream(response, options.onText);
+    const streamed = await readEventStream(response, options.onText);
+    debugLog("ai-client", "complete", {
+      status: response.status,
+      mode: "sse",
+      outputChars: streamed.length,
+      durationMs: Date.now() - startedAt,
+    });
+    return streamed;
   }
 
   throw new UserFacingError("AI endpoint remained unavailable after retries.");

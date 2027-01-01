@@ -13,7 +13,16 @@ import {
   type ProviderId,
   type SpeechProviderId,
 } from "../settings/Settings";
-import { onDebugLog, setDebugMode } from "../shared/DebugLog";
+import {
+  clearDebugLog,
+  debugError,
+  debugLog,
+  getDebugEntries,
+  isDebugMode,
+  onDebugEntry,
+  setDebugMode,
+  type DebugEntry,
+} from "../shared/DebugLog";
 import { pageKey } from "../shared/PageKey";
 import { UserFacingError } from "../shared/UserFacingError";
 import { PANEL_PORT_PREFIX, panelIntentKey, type PanelIntent } from "../shell/BackgroundController";
@@ -78,6 +87,44 @@ function refreshYouTubePreview(): void {
   );
 }
 
+function renderDevLogs(): void {
+  const panel = byId("dev-logs-panel");
+  const badge = byId("dev-badge");
+  const active = isDebugMode();
+  panel.hidden = !active;
+  badge.hidden = !active;
+  if (!active) return;
+
+  const filter = byId<HTMLSelectElement>("dev-logs-filter").value;
+  const allEntries = getDebugEntries();
+  const visible =
+    filter === "warn-error" ? allEntries.filter((e) => e.level !== "info") : allEntries;
+  byId("dev-logs-count").textContent = String(allEntries.length);
+
+  const output = byId("dev-logs-output");
+  output.innerHTML = "";
+  if (visible.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "dev-log-empty";
+    empty.textContent = "No telemetry events recorded yet.";
+    output.appendChild(empty);
+    return;
+  }
+  for (const entry of visible) {
+    const row = document.createElement("div");
+    row.className = `dev-log-line ${entry.level}`;
+    row.textContent = entry.formatted;
+    output.appendChild(row);
+  }
+  output.scrollTop = output.scrollHeight;
+}
+
+function appendDevLogEntry(entry: DebugEntry): void {
+  console.debug("[QuickDigest]", entry.formatted);
+  if (!isDebugMode()) return;
+  renderDevLogs();
+}
+
 function renderScore(
   score?: ArticleScore,
   note?: string,
@@ -87,14 +134,19 @@ function renderScore(
   const card = byId("score-card");
   if (!score && !note) {
     card.hidden = true;
+    card.dataset.verdict = "neutral";
     return;
   }
   card.hidden = false;
-  byId("score-overall").textContent = score ? `${score.overall}/100` : "Article Signal Score";
-  byId("score-verdict").textContent = score ? verdictLabel(score.verdict) : "";
+  card.dataset.verdict = score ? score.verdict : "neutral";
+  byId("score-overall").textContent = score ? `${score.overall}/100` : "Pending";
+  const verdictEl = byId("score-verdict");
+  verdictEl.textContent = score ? verdictLabel(score.verdict) : "";
+  verdictEl.hidden = !score;
   byId("score-summary").textContent = score ? score.summary : (note ?? "");
   const dimsEl = byId("score-dimensions");
   dimsEl.innerHTML = "";
+  dimsEl.hidden = !score;
   if (score) {
     const dims: Array<[string, number]> = [
       ["Headline alignment", score.dimensions.headlineAlignment],
@@ -102,16 +154,27 @@ function renderScore(
       ["Reasoning balance", score.dimensions.reasoningBalance],
     ];
     for (const [label, value] of dims) {
+      const row = document.createElement("div");
+      row.className = "dim-row";
       const dt = document.createElement("dt");
       dt.textContent = label;
       const dd = document.createElement("dd");
       dd.textContent = `${value}/100`;
-      dimsEl.append(dt, dd);
+      const bar = document.createElement("div");
+      bar.className = "dim-bar";
+      const fill = document.createElement("div");
+      fill.className = "dim-fill";
+      fill.style.width = `${Math.max(0, Math.min(100, value))}%`;
+      bar.appendChild(fill);
+      row.append(dt, dd, bar);
+      dimsEl.appendChild(row);
     }
   }
   const list = byId("score-signals");
   list.innerHTML = "";
-  for (const sig of score?.signals ?? []) {
+  const signals = score?.signals ?? [];
+  list.hidden = signals.length === 0;
+  for (const sig of signals) {
     const li = document.createElement("li");
     li.textContent = sig;
     list.appendChild(li);
@@ -220,14 +283,23 @@ async function readActiveTabArticle(): Promise<Article> {
       throw new UserFacingError("Site access was declined. Allow access to read this article.");
     }
   }
+  const startedAt = Date.now();
   const results = await chrome.scripting.executeScript({
     target: { tabId },
     func: extractArticle,
   });
   const article = results?.[0]?.result as Article | null;
   if (!article) {
+    debugError("extract", "empty", { tabId, url: tab.url });
     throw new UserFacingError("Could not find readable article text on this page.");
   }
+  debugLog("extract", "complete", {
+    title: article.title,
+    wordCount: countWords(articleText(article)),
+    paragraphs: article.paragraphs.length,
+    isPreview: article.isPreview,
+    durationMs: Date.now() - startedAt,
+  });
   return article;
 }
 
@@ -251,6 +323,15 @@ async function runArticleScore(force = false): Promise<void> {
   }
 
   const scoreCtrl = state.beginScoreRun();
+  const startedAt = Date.now();
+  debugLog("score", "start", {
+    provider: state.currentSettings.provider,
+    model:
+      state.currentSettings.provider === "custom" ? state.currentSettings.endpoint.model : "chrome",
+    wordCount: countWords(articleText(digest.article)),
+    isPreview: digest.article.isPreview,
+    force,
+  });
   renderScore(undefined, "Evaluating signal vs. clickbait…");
   try {
     const bundle = await enginesFor(state.currentSettings);
@@ -260,10 +341,18 @@ async function runArticleScore(force = false): Promise<void> {
     );
     state.setScore(score);
     renderScore(score);
+    debugLog("score", "complete", {
+      overall: score.overall,
+      verdict: score.verdict,
+      durationMs: Date.now() - startedAt,
+    });
     await persistDigest();
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") return;
-    renderScore(undefined, "Score unavailable.", "Retry", () => {
+    const reason = userFacingMessage(error);
+    debugError("score", "failed", { error: reason, durationMs: Date.now() - startedAt });
+    const note = isDebugMode() ? `Score unavailable: ${reason}` : "Score unavailable.";
+    renderScore(undefined, note, "Retry", () => {
       void runArticleScore(force);
     });
   }
@@ -280,9 +369,20 @@ async function runSummarize(
     return;
   }
   const runCtrl = state.beginRun(trigger);
+  const startedAt = Date.now();
   releaseSpeech();
   renderVisibility();
   setStatus("Reading article…");
+  debugLog("summarize", "start", {
+    trigger,
+    provider: state.currentSettings.provider,
+    model:
+      state.currentSettings.provider === "custom" ? state.currentSettings.endpoint.model : "chrome",
+    style: state.summaryOptions.type,
+    length: state.summaryOptions.length,
+    wordLimit: state.summaryOptions.wordLimit,
+    ste: Boolean(state.summaryOptions.simplifiedEnglish),
+  });
 
   try {
     const article = preExtracted ?? (await readActiveTabArticle());
@@ -308,10 +408,17 @@ async function runSummarize(
     renderVisibility();
     setStatus("");
     setBadge("✓", "#059669");
+    debugLog("summarize", "complete", {
+      outputChars: summary.markdown.length,
+      condensed: summary.condensed,
+      durationMs: Date.now() - startedAt,
+    });
     await persistDigest();
     void runArticleScore(false);
   } catch (error) {
-    setStatus(userFacingMessage(error));
+    const message = userFacingMessage(error);
+    debugError("summarize", "failed", { error: message, durationMs: Date.now() - startedAt });
+    setStatus(message);
   } finally {
     state.finishRun(runCtrl);
     renderVisibility();
@@ -399,8 +506,10 @@ async function runChatQuestion(): Promise<void> {
   if (!question || !state.digest) return;
 
   const runCtrl = state.beginRun("chat");
+  const startedAt = Date.now();
   inputEl.value = "";
   renderVisibility();
+  debugLog("chat", "start", { questionChars: question.length });
 
   const messagesEl = byId("chat-messages");
   const userBubble = document.createElement("div");
@@ -447,12 +556,15 @@ async function runChatQuestion(): Promise<void> {
       },
     });
     setStatus("");
+    debugLog("chat", "complete", { durationMs: Date.now() - startedAt });
     await persistDigest();
   } catch (error) {
     // Fix B5: remove transient bubbles on failure/abort.
     userBubble.remove();
     modelBubble.remove();
-    setStatus(userFacingMessage(error));
+    const message = userFacingMessage(error);
+    debugError("chat", "failed", { error: message, durationMs: Date.now() - startedAt });
+    setStatus(message);
   } finally {
     state.finishRun(runCtrl);
     renderVisibility();
@@ -604,6 +716,11 @@ async function loadTabState(): Promise<void> {
   }
 
   const cached = await loadCachedDigest(nextKey);
+  debugLog("panel", "tab-loaded", {
+    pageKey: nextKey,
+    isYouTube: false,
+    cacheHit: Boolean(cached),
+  });
   if (cached) {
     state.restoreDigest(cached);
     syncControlsFromState();
@@ -629,8 +746,13 @@ async function init(): Promise<void> {
 
   const settings = await loadSettings();
   setDebugMode(settings.debug);
-  onDebugLog((line) => {
-    console.debug("[QuickDigest]", line);
+  onDebugEntry(appendDevLogEntry);
+  renderDevLogs();
+  debugLog("panel", "init", {
+    tabId,
+    provider: settings.provider,
+    model: settings.provider === "custom" ? settings.endpoint.model : "chrome",
+    debug: settings.debug,
   });
   state = new SidePanelState(settings);
   syncControlsFromState();
@@ -670,11 +792,13 @@ async function init(): Promise<void> {
     }
     void loadSettings().then((next) => {
       setDebugMode(next.debug);
+      renderDevLogs();
       const { resetSpeech } = state.applySettingsChange(next);
       if (resetSpeech) releaseSpeech();
       byId<HTMLSelectElement>("speech-rate").value = String(next.rate);
       byId<HTMLSelectElement>("qs-provider").value = next.provider;
       byId<HTMLSelectElement>("qs-speech-provider").value = next.speechProvider;
+      byId<HTMLInputElement>("qs-debug-mode").checked = next.debug;
       refreshYouTubePreview();
     });
   });
@@ -768,6 +892,21 @@ async function init(): Promise<void> {
     speechPlayer?.seek(Number((ev.target as HTMLInputElement).value));
   });
 
+  byId("dev-logs-filter").addEventListener("change", () => {
+    renderDevLogs();
+  });
+  byId("dev-logs-clear").addEventListener("click", () => {
+    clearDebugLog();
+    renderDevLogs();
+  });
+  byId("dev-logs-copy").addEventListener("click", async () => {
+    const text = getDebugEntries()
+      .map((e) => e.formatted)
+      .join("\n");
+    await navigator.clipboard.writeText(text || "(no logs)");
+    setStatus("Copied developer logs to clipboard.");
+  });
+
   byId("open-options").addEventListener("click", () => {
     void chrome.runtime.openOptionsPage();
   });
@@ -776,6 +915,7 @@ async function init(): Promise<void> {
   byId("open-quick-settings").addEventListener("click", () => {
     byId<HTMLSelectElement>("qs-provider").value = state.currentSettings.provider;
     byId<HTMLSelectElement>("qs-speech-provider").value = state.currentSettings.speechProvider;
+    byId<HTMLInputElement>("qs-debug-mode").checked = state.currentSettings.debug;
     qsError.hidden = true;
     qsError.textContent = "";
     modal.hidden = false;
@@ -792,6 +932,7 @@ async function init(): Promise<void> {
   byId("qs-save").addEventListener("click", async () => {
     const provider = byId<HTMLSelectElement>("qs-provider").value as ProviderId;
     const speechProvider = byId<HTMLSelectElement>("qs-speech-provider").value as SpeechProviderId;
+    const debug = byId<HTMLInputElement>("qs-debug-mode").checked;
     if (provider === "custom" && !isEndpointComplete(state.currentSettings.endpoint)) {
       qsError.textContent = "Configure custom endpoint URL and model in Options first.";
       qsError.hidden = false;
@@ -807,11 +948,17 @@ async function init(): Promise<void> {
     }
     qsError.hidden = true;
     selfWriteCount++;
-    await saveSettings({ provider, speechProvider });
+    await saveSettings({ provider, speechProvider, debug });
+    setDebugMode(debug);
+    if (debug) {
+      debugLog("panel", "developer-mode-enabled", { provider, speechProvider });
+    }
+    renderDevLogs();
     const { resetSpeech } = state.applySettingsChange({
       ...state.currentSettings,
       provider,
       speechProvider,
+      debug,
     });
     if (resetSpeech) releaseSpeech();
     modal.hidden = true;

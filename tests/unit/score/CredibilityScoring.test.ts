@@ -3,6 +3,7 @@ import type { Article } from "../../../src/article/Article";
 import { ChromeScoreEngine } from "../../../src/score/ChromeScoreEngine";
 import { CustomEndpointScoreEngine } from "../../../src/score/CustomEndpointScoreEngine";
 import {
+  SCORE_SYSTEM_PROMPT,
   buildScorePrompt,
   parseScoreForInput,
   parseScoreResponse,
@@ -177,6 +178,53 @@ describe("ScorePrompt", () => {
     expect(promoStrong?.overall).toBe(68);
     expect(sub75?.overall).toBe(72);
     expect(sub75?.verdict).toBe("mixed");
+  });
+
+  it("ScoreSystemPrompt_CustomEndpointInstruction_IncludesExplicitDimensionKeys", () => {
+    // Arrange & Act & Assert
+    expect(SCORE_SYSTEM_PROMPT).toContain("headlineAlignment");
+    expect(SCORE_SYSTEM_PROMPT).toContain("evidenceSpecificity");
+    expect(SCORE_SYSTEM_PROMPT).toContain("reasoningBalance");
+    expect(SCORE_SYSTEM_PROMPT).toContain("isSatire");
+    expect(SCORE_SYSTEM_PROMPT).toContain("isVendorOrProductPromo");
+  });
+
+  it("ParseScoreResponse_ThinkingBlockWithBracesBeforeJson_IgnoresThinkAndParsesScore", () => {
+    // Arrange
+    const raw = `<think>
+Draft scratchpad: { "not": "final", "score": 10 }
+Let's evaluate headline vs evidence carefully.
+</think>
+Here is the JSON result:
+\`\`\`json
+{
+  "signals": ["Cites primary revenue figures", "Explains trade-offs"],
+  "isSatire": false,
+  "isVendorOrProductPromo": false,
+  "evidenceTier": "strong-primary",
+  "headlineTier": "accurate",
+  "summary": "Substantive analysis with concrete data.",
+  "dimensions": {
+    "headlineAlignment": 84,
+    "evidenceSpecificity": 86,
+    "reasoningBalance": 80
+  },
+  "overall": 84
+}
+\`\`\``;
+
+    // Act
+    const parsed = parseScoreResponse(raw, null);
+
+    // Assert
+    expect(parsed).not.toBeNull();
+    expect(parsed?.overall).toBe(84);
+    expect(parsed?.verdict).toBe("high-signal");
+    expect(parsed?.dimensions).toEqual({
+      headlineAlignment: 84,
+      evidenceSpecificity: 86,
+      reasoningBalance: 80,
+    });
   });
 
   it("ParseScoreResponse_InvalidOrIncompleteJson_ReturnsNull", () => {

@@ -188,8 +188,20 @@ test.describe("QuickDigest MV3 Chrome Extension Browser E2E", () => {
       await expect(sidePanel.locator(".chat-msg.user")).toContainText("What is the main takeaway?");
       await expect(sidePanel.locator(".chat-msg.model")).toContainText("Key takeaway");
 
-      // Act & Assert: Quick Settings modal opens, closes on Escape, and never blocks when hidden
+      // Act & Assert: Quick Settings modal opens, toggles Developer Mode, and shows in-extension logs
       await expect(sidePanel.locator("#quick-settings-modal")).toBeHidden();
+      await expect(sidePanel.locator("#dev-logs-panel")).toBeHidden();
+      await sidePanel.locator("#open-quick-settings").click();
+      await expect(sidePanel.locator("#quick-settings-modal")).toBeVisible();
+      await sidePanel.locator("#qs-debug-mode").check();
+      await sidePanel.locator("#qs-save").click();
+      await expect(sidePanel.locator("#quick-settings-modal")).toBeHidden();
+      await expect(sidePanel.locator("#dev-logs-panel")).toBeVisible();
+      await expect(sidePanel.locator("#dev-logs-output")).toContainText("developer-mode-enabled");
+      await sidePanel.locator("#dev-logs-clear").click();
+      await expect(sidePanel.locator("#dev-logs-count")).toHaveText("0");
+
+      // Act & Assert: Quick Settings closes on Escape
       await sidePanel.locator("#open-quick-settings").click();
       await expect(sidePanel.locator("#quick-settings-modal")).toBeVisible();
       await sidePanel.keyboard.press("Escape");

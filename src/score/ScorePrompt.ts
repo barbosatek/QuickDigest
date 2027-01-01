@@ -10,7 +10,21 @@ import {
 } from "./ScoreTypes";
 
 export const SCORE_SYSTEM_PROMPT = `Evaluate the article's substance versus clickbait framing using ONLY the provided text (not external fact-checking).
-Return strict JSON matching the schema in reason-first order: signals, isSatire, isVendorOrProductPromo, evidenceTier, headlineTier, summary, dimensions, overall.
+Return ONLY a single valid JSON object (no markdown fences, no commentary, no <think> tags) with these exact keys:
+{
+  "signals": ["short concrete observation 1", "short concrete observation 2"],
+  "isSatire": false,
+  "isVendorOrProductPromo": false,
+  "evidenceTier": "strong-primary" | "moderate-or-secondary" | "weak-or-unverified" | "deceptive-or-filler",
+  "headlineTier": "accurate" | "slightly-punchy" | "overstated-unproven" | "deceptive-clickbait",
+  "summary": "1-2 sentence explanation of the rating.",
+  "dimensions": {
+    "headlineAlignment": 0-100,
+    "evidenceSpecificity": 0-100,
+    "reasoningBalance": 0-100
+  },
+  "overall": 0-100
+}
 Protect serious journalism, science reporting, and magazine essays from false penalties for vivid headlines or absent benchmarks.
 Never rate obvious satire or parody as clickbait; mark isSatire: true instead.
 Bands: 75-100 High signal, 50-74 Mixed / Opinion, 25-49 Weak / Fluff, 0-24 Likely clickbait.`;
@@ -88,20 +102,22 @@ export function buildScorePrompt(input: ScoreInput, maxBodyChars?: number): stri
   return lines.join("\n");
 }
 
-function extractBalancedJsonObject(raw: string): string | null {
-  const cleaned = raw
-    .trim()
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/\s*```$/i, "");
-  const start = cleaned.indexOf("{");
-  if (start === -1) return null;
+function stripThinkingBlocks(raw: string): string {
+  return raw
+    .replace(/<think\b[^>]*>[\s\S]*?<\/think>/gi, "")
+    .replace(/<reasoning\b[^>]*>[\s\S]*?<\/reasoning>/gi, "")
+    .trim();
+}
 
+function extractTopLevelJsonObjects(text: string): string[] {
+  const results: string[] = [];
   let depth = 0;
+  let start = -1;
   let inString = false;
   let escaped = false;
 
-  for (let i = start; i < cleaned.length; i++) {
-    const ch = cleaned[i];
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
     if (inString) {
       if (escaped) {
         escaped = false;
@@ -115,15 +131,33 @@ function extractBalancedJsonObject(raw: string): string | null {
     if (ch === '"') {
       inString = true;
     } else if (ch === "{") {
+      if (depth === 0) {
+        start = i;
+      }
       depth++;
     } else if (ch === "}") {
-      depth--;
-      if (depth === 0) {
-        return cleaned.slice(start, i + 1);
+      if (depth > 0) {
+        depth--;
+        if (depth === 0 && start !== -1) {
+          results.push(text.slice(start, i + 1));
+          start = -1;
+        }
       }
     }
   }
-  return null;
+  return results;
+}
+
+function extractJsonCandidates(raw: string): string[] {
+  const cleaned = stripThinkingBlocks(raw);
+  const candidates: string[] = [];
+  const fenceRe = /```(?:json)?\s*([\s\S]*?)```/gi;
+  let match: RegExpExecArray | null;
+  while ((match = fenceRe.exec(cleaned)) !== null) {
+    candidates.push(...extractTopLevelJsonObjects(match[1]).reverse());
+  }
+  candidates.push(...extractTopLevelJsonObjects(cleaned).reverse());
+  return candidates;
 }
 
 function stripTrailingCommas(jsonText: string): string {
@@ -149,16 +183,7 @@ function collapseWhitespace(text: string): string {
   return text.replace(/\s+/g, " ").trim();
 }
 
-export function parseScoreResponse(raw: string, caveat: ScoreCaveat): ArticleScore | null {
-  const jsonSlice = extractBalancedJsonObject(raw);
-  if (!jsonSlice) return null;
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(stripTrailingCommas(jsonSlice));
-  } catch {
-    return null;
-  }
+function parseScoreObject(parsed: unknown, caveat: ScoreCaveat): ArticleScore | null {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     return null;
   }
@@ -226,6 +251,22 @@ export function parseScoreResponse(raw: string, caveat: ScoreCaveat): ArticleSco
     signals,
     caveat,
   };
+}
+
+export function parseScoreResponse(raw: string, caveat: ScoreCaveat): ArticleScore | null {
+  for (const jsonSlice of extractJsonCandidates(raw)) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(stripTrailingCommas(jsonSlice));
+    } catch {
+      continue;
+    }
+    const score = parseScoreObject(parsed, caveat);
+    if (score) {
+      return score;
+    }
+  }
+  return null;
 }
 
 export function parseScoreForInput(raw: string, input: ScoreInput): ArticleScore | null {

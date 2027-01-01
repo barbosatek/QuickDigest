@@ -1,10 +1,17 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  clearDebugLog,
+  debugError,
   debugLog,
+  debugWarn,
+  getDebugEntries,
   getDebugLines,
+  isDebugMode,
+  onDebugEntry,
   onDebugLog,
   resetDebugLog,
   setDebugMode,
+  type DebugEntry,
 } from "../../../src/shared/DebugLog";
 import { pageKey } from "../../../src/shared/PageKey";
 import { chunkWordByCodePoints, sliceCodePoints } from "../../../src/shared/TextUtils";
@@ -93,6 +100,42 @@ describe("DebugLog", () => {
     expect(lines[199]).toContain("[test] after unsubscribe");
     expect(received).toHaveLength(210);
     expect(received[0]).toContain('{"ok":true}');
+  });
+
+  it("DebugLog_StructuredLevelsRedactionAndClear_RedactsSecretsAndTracksEntries", () => {
+    // Arrange
+    const entries: DebugEntry[] = [];
+    const unsubscribe = onDebugEntry((entry) => {
+      entries.push(entry);
+    });
+    setDebugMode(true);
+
+    // Act
+    debugWarn("ai-client", "retry", {
+      apiKey: "sk-secret-value",
+      nested: { authorization: "Bearer xyz", ok: true },
+    });
+    debugError("score", "failed", { raw: "x".repeat(500) });
+    unsubscribe();
+
+    // Assert
+    expect(isDebugMode()).toBe(true);
+    expect(entries).toHaveLength(2);
+    expect(entries[0].level).toBe("warn");
+    expect(entries[0].formatted).toContain("WARN [ai-client] retry");
+    expect(entries[0].formatted).not.toContain("sk-secret-value");
+    expect(entries[0].formatted).not.toContain("Bearer xyz");
+    expect(entries[0].formatted).toContain("[REDACTED]");
+    expect(entries[1].level).toBe("error");
+    expect(entries[1].formatted).toContain("ERROR [score] failed");
+    expect(getDebugEntries()).toHaveLength(2);
+
+    // Act: clear keeps mode enabled
+    clearDebugLog();
+
+    // Assert
+    expect(getDebugEntries()).toEqual([]);
+    expect(isDebugMode()).toBe(true);
   });
 
   it("DebugLog_ResetDebugLog_ClearsBufferListenersAndDisablesMode", () => {

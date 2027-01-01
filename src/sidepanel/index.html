@@ -9,12 +9,26 @@
   <body>
     <header class="topbar">
       <div class="brand">
-        <strong>QuickDigest</strong>
+        <div class="brand-row">
+          <span class="brand-mark" aria-hidden="true">Q</span>
+          <strong class="brand-name">QuickDigest</strong>
+          <span id="dev-badge" class="pill pill-dev" hidden>DEV</span>
+        </div>
         <span id="target-title" class="target-title"></span>
       </div>
       <div class="topbar-actions">
-        <button type="button" id="open-quick-settings" title="Quick settings">⚙</button>
-        <button type="button" id="open-options" title="All settings">Options</button>
+        <button
+          type="button"
+          id="open-quick-settings"
+          class="btn-ghost btn-icon"
+          title="Quick settings"
+          aria-label="Quick settings"
+        >
+          ⚙
+        </button>
+        <button type="button" id="open-options" class="btn-ghost" title="All settings">
+          Options
+        </button>
       </div>
     </header>
 
@@ -25,7 +39,7 @@
       </div>
 
       <section id="controls" class="controls">
-        <div class="control-row">
+        <div class="control-grid">
           <select id="summary-type" aria-label="Summary style">
             <option value="key-points">Key points</option>
             <option value="tldr">TL;DR</option>
@@ -39,39 +53,55 @@
           </select>
         </div>
         <div class="control-row toggles">
-          <label><input type="checkbox" id="word-limit" checked /> Word limit</label>
-          <label><input type="checkbox" id="ste-toggle" /> STE</label>
+          <label class="chip-toggle"
+            ><input type="checkbox" id="word-limit" checked /> <span>Word limit</span></label
+          >
+          <label class="chip-toggle"
+            ><input type="checkbox" id="ste-toggle" /> <span>STE</span></label
+          >
         </div>
-        <button type="button" id="summarize-btn" class="primary">Summarize this article</button>
+        <button type="button" id="summarize-btn" class="primary full-width">
+          Summarize this article
+        </button>
       </section>
 
       <section id="youtube-preview" class="card" hidden>
-        <h3>YouTube Video Prompt Preview</h3>
-        <pre id="youtube-prompt-text"></pre>
+        <h3 class="section-title">YouTube Video Prompt Preview</h3>
+        <pre id="youtube-prompt-text" class="code-preview"></pre>
       </section>
 
-      <section id="score-card" class="card" hidden>
+      <section id="score-card" class="card score-card" hidden>
         <div class="score-header">
-          <strong id="score-overall"></strong>
-          <span id="score-verdict" class="badge"></span>
+          <div class="score-title-group">
+            <span class="score-kicker">Article Signal Score</span>
+            <strong id="score-overall" class="score-value"></strong>
+          </div>
+          <span id="score-verdict" class="badge" hidden></span>
         </div>
-        <p id="score-summary"></p>
-        <dl id="score-dimensions" class="score-dimensions"></dl>
-        <ul id="score-signals"></ul>
+        <p id="score-summary" class="score-summary"></p>
+        <dl id="score-dimensions" class="score-dimensions" hidden></dl>
+        <ul id="score-signals" class="score-signals" hidden></ul>
         <p id="score-caveat" class="hint" hidden></p>
-        <button type="button" id="score-action-btn" hidden></button>
+        <div class="score-actions">
+          <button type="button" id="score-action-btn" class="btn-secondary" hidden></button>
+        </div>
       </section>
 
-      <section id="result" class="card" hidden>
+      <section id="result" class="card result-card" hidden>
         <div class="result-toolbar">
-          <button type="button" id="copy-btn">Copy</button>
-          <button type="button" id="regenerate-btn">Regenerate</button>
+          <span class="section-title">Summary</span>
+          <div class="toolbar-actions">
+            <button type="button" id="copy-btn" class="btn-secondary btn-sm">Copy</button>
+            <button type="button" id="regenerate-btn" class="btn-secondary btn-sm">
+              Regenerate
+            </button>
+          </div>
         </div>
         <article id="summary-output" class="markdown"></article>
       </section>
 
-      <section id="speech-bar" class="card" hidden>
-        <div class="control-row">
+      <section id="speech-bar" class="card speech-card" hidden>
+        <div class="control-row speech-top">
           <select id="speech-source" aria-label="Read aloud source">
             <option value="summary">Summary</option>
             <option value="article">Full article</option>
@@ -83,11 +113,13 @@
             <option value="1.5">1.5×</option>
             <option value="2">2×</option>
           </select>
-          <button type="button" id="speech-play-btn">Read aloud</button>
-          <button type="button" id="speech-stop-btn" hidden>Stop</button>
+          <button type="button" id="speech-play-btn" class="btn-secondary btn-sm">
+            Read aloud
+          </button>
+          <button type="button" id="speech-stop-btn" class="btn-ghost btn-sm" hidden>Stop</button>
         </div>
-        <div class="control-row">
-          <button type="button" id="speech-back-btn">-15s</button>
+        <div class="control-row speech-scrubber">
+          <button type="button" id="speech-back-btn" class="btn-ghost btn-sm">-15s</button>
           <input
             type="range"
             id="speech-seek"
@@ -96,42 +128,64 @@
             value="0"
             aria-label="Seek audio"
           />
-          <button type="button" id="speech-fwd-btn">+15s</button>
-          <span id="speech-time" class="hint">0:00 / ~0:00</span>
+          <button type="button" id="speech-fwd-btn" class="btn-ghost btn-sm">+15s</button>
+          <span id="speech-time" class="speech-time">0:00 / ~0:00</span>
         </div>
       </section>
 
-      <section id="chat-section" class="card" hidden>
-        <h3>Follow-up chat</h3>
+      <section id="chat-section" class="card chat-card" hidden>
+        <h3 class="section-title">Follow-up chat</h3>
         <div id="chat-messages" class="chat-messages"></div>
         <div class="chat-input-row">
           <textarea id="chat-input" rows="2" placeholder="Ask a follow-up question…"></textarea>
           <button type="button" id="chat-send-btn" class="primary">Send</button>
         </div>
       </section>
+
+      <section id="dev-logs-panel" class="card dev-panel" hidden>
+        <div class="dev-header">
+          <div class="dev-title-row">
+            <span class="section-title">Developer Logs</span>
+            <span id="dev-logs-count" class="pill">0</span>
+          </div>
+          <div class="dev-actions">
+            <select id="dev-logs-filter" aria-label="Filter logs">
+              <option value="all">All</option>
+              <option value="warn-error">Warn / Error</option>
+            </select>
+            <button type="button" id="dev-logs-copy" class="btn-ghost btn-sm">Copy</button>
+            <button type="button" id="dev-logs-clear" class="btn-ghost btn-sm">Clear</button>
+          </div>
+        </div>
+        <div id="dev-logs-output" class="dev-logs-output" role="log" aria-live="polite"></div>
+      </section>
     </main>
 
     <div id="quick-settings-modal" class="modal" hidden>
       <div class="modal-card">
-        <h3>Quick Settings</h3>
-        <label>
+        <h3 class="section-title">Quick Settings</h3>
+        <label class="field-label">
           AI Provider
           <select id="qs-provider">
             <option value="chrome">Chrome on-device</option>
             <option value="custom">Custom endpoint</option>
           </select>
         </label>
-        <label>
+        <label class="field-label">
           Speech Engine
           <select id="qs-speech-provider">
             <option value="browser">Browser voices</option>
             <option value="endpoint">Custom speech endpoint</option>
           </select>
         </label>
-        <p id="qs-error" class="hint" role="alert" hidden></p>
+        <label class="checkbox-row">
+          <input type="checkbox" id="qs-debug-mode" />
+          <span>Developer mode (show logs &amp; telemetry)</span>
+        </label>
+        <p id="qs-error" class="error-text" role="alert" hidden></p>
         <div class="modal-actions">
+          <button type="button" id="qs-close" class="btn-secondary">Close</button>
           <button type="button" id="qs-save" class="primary">Save</button>
-          <button type="button" id="qs-close">Close</button>
         </div>
       </div>
     </div>

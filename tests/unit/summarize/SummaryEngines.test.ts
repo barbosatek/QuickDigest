@@ -99,9 +99,11 @@ describe("ChromeSummaryEngine", () => {
             return {
               contextWindow: 100,
               contextUsage: 10,
-              measureContextUsage: vi.fn().mockImplementation(async (prompt: string) =>
-                prompt.includes("Condensed") ? 40 : 200,
-              ),
+              measureContextUsage: vi
+                .fn()
+                .mockImplementation(async (prompt: string) =>
+                  prompt.includes("Condensed") ? 40 : 200,
+                ),
               promptStreaming: vi.fn().mockReturnValue(
                 (async function* () {
                   yield "Final summary";

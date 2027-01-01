@@ -14,7 +14,7 @@ describe("parseFrontmatter", () => {
       "ratio: 0.35",
       "enabled: true",
       "disabled: false",
-      'sizes: { short: 3, medium: 5, long: 7 }',
+      "sizes: { short: 3, medium: 5, long: 7 }",
       'inlineList: ["a", "b"]',
       "rules:",
       '  - "First rule"',

@@ -27,7 +27,11 @@ export class ChromeChatEngine implements ChatEngine {
     private readonly runtime: ChromeAiRuntime = defaultChromeAiRuntime(),
   ) {}
 
-  async start(context: ChatContext, _progress: Progress, signal: AbortSignal): Promise<ChatSession> {
+  async start(
+    context: ChatContext,
+    _progress: Progress,
+    signal: AbortSignal,
+  ): Promise<ChatSession> {
     const lm = this.runtime.languageModel;
     if (!lm) {
       throw new UserFacingError(

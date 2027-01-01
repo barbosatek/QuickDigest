@@ -45,7 +45,11 @@ export class ChromeScoreEngine implements ArticleScoreEngine {
       }
       if (isErrorNamed(error, "QuotaExceededError")) {
         // Fix B10b: retry truncated body on a brand-new LanguageModel session.
-        raw = await this.runInFreshSession(lm, buildScorePrompt(input, FALLBACK_BODY_CHARS), signal);
+        raw = await this.runInFreshSession(
+          lm,
+          buildScorePrompt(input, FALLBACK_BODY_CHARS),
+          signal,
+        );
       } else {
         throw error;
       }

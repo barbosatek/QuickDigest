@@ -115,7 +115,9 @@ describe("PromptBuilder", () => {
                 summaryLanguage,
               });
               expect(prompt).not.toMatch(unexpanded);
-              expect(prompt.indexOf("<article>")).toBeLessThan(prompt.indexOf("Use only information"));
+              expect(prompt.indexOf("<article>")).toBeLessThan(
+                prompt.indexOf("Use only information"),
+              );
               if (simplifiedEnglish && summaryLanguage === "en") {
                 expect(prompt).toContain("ASD-STE100");
                 expect(prompt.endsWith("Do not add information that is not in the article.")).toBe(
@@ -133,8 +135,14 @@ describe("PromptBuilder", () => {
 
   it("BuildSummaryPrompt_SummaryWithWordLimit_ComputesShareCapAndHeadingThreshold", () => {
     // Arrange
-    const shortArticle: Article = { ...SAMPLE_ARTICLE, paragraphs: [Array(200).fill("w").join(" ")] };
-    const longArticle: Article = { ...SAMPLE_ARTICLE, paragraphs: [Array(2000).fill("w").join(" ")] };
+    const shortArticle: Article = {
+      ...SAMPLE_ARTICLE,
+      paragraphs: [Array(200).fill("w").join(" ")],
+    };
+    const longArticle: Article = {
+      ...SAMPLE_ARTICLE,
+      paragraphs: [Array(2000).fill("w").join(" ")],
+    };
 
     // Act
     const shortRes = buildSummaryPrompt(DEFAULT_SUMMARY_TEMPLATE, shortArticle, {
@@ -194,7 +202,13 @@ describe("PromptBuilder", () => {
       const withRating = buildVideoPrompt(
         DEFAULT_VIDEO_TEMPLATE,
         { url: "https://youtu.be/dQw4w9WgXcQ", title: "   " },
-        { type, length: "medium", includeRating: true, summaryLanguage: "auto", simplifiedEnglish: true },
+        {
+          type,
+          length: "medium",
+          includeRating: true,
+          summaryLanguage: "auto",
+          simplifiedEnglish: true,
+        },
       );
       expect(withRating).not.toMatch(unexpanded);
       expect(withRating).not.toMatch(/\barticle\b/i);

@@ -82,6 +82,43 @@ describe("GeminiComposer", () => {
     expect(typePrompt("hello")).toEqual({ ok: false, reason: "composer-not-found" });
   });
 
+  it("TypePrompt_HiddenOrComputedHiddenOrEmptyInsert_ReturnsFailure", () => {
+    // Arrange (regression for B8b: aria-hidden / hidden / computed visibility)
+    const hiddenEl = document.createElement("div");
+    hiddenEl.setAttribute("contenteditable", "true");
+    hiddenEl.setAttribute("aria-hidden", "true");
+    document.body.appendChild(hiddenEl);
+
+    // Act & Assert
+    expect(typePrompt("hello")).toEqual({ ok: false, reason: "composer-not-found" });
+
+    // Arrange visible element but whitespace-only prompt triggers insert-failed
+    hiddenEl.removeAttribute("aria-hidden");
+    expect(typePrompt("   ")).toEqual({ ok: false, reason: "insert-failed" });
+  });
+
+  it("TypePrompt_VisibleComposerWhenExecCommandThrows_FallsBackToTextContent", () => {
+    // Arrange
+    const el = document.createElement("div");
+    el.setAttribute("contenteditable", "plaintext-only");
+    document.body.appendChild(el);
+    const origExec = document.execCommand;
+    document.execCommand = () => {
+      throw new Error("execCommand unsupported");
+    };
+
+    try {
+      // Act
+      const res = typePrompt("Fallback text");
+
+      // Assert
+      expect(res).toEqual({ ok: true });
+      expect(el.textContent).toBe("Fallback text");
+    } finally {
+      document.execCommand = origExec;
+    }
+  });
+
   it("SendPromptToGemini_RetriesNotFoundAndNullResultThenSucceeds", async () => {
     // Arrange
     const inject = vi
@@ -128,24 +165,42 @@ describe("GeminiComposer", () => {
 
     // Act & Assert
     await expect(
-      sendPromptToGemini("Prompt A", { onStatus: () => undefined }, new AbortController().signal, signInHost, {
-        pollIntervalMs: 1,
-        timeoutMs: 50,
-      }),
+      sendPromptToGemini(
+        "Prompt A",
+        { onStatus: () => undefined },
+        new AbortController().signal,
+        signInHost,
+        {
+          pollIntervalMs: 1,
+          timeoutMs: 50,
+        },
+      ),
     ).rejects.toThrow(/sign in/i);
 
     await expect(
-      sendPromptToGemini("Prompt B", { onStatus: () => undefined }, new AbortController().signal, closedTabHost, {
-        pollIntervalMs: 1,
-        timeoutMs: 50,
-      }),
+      sendPromptToGemini(
+        "Prompt B",
+        { onStatus: () => undefined },
+        new AbortController().signal,
+        closedTabHost,
+        {
+          pollIntervalMs: 1,
+          timeoutMs: 50,
+        },
+      ),
     ).rejects.toThrow(/closed/i);
 
     await expect(
-      sendPromptToGemini("Prompt C", { onStatus: () => undefined }, new AbortController().signal, insertFailHost, {
-        pollIntervalMs: 1,
-        timeoutMs: 50,
-      }),
+      sendPromptToGemini(
+        "Prompt C",
+        { onStatus: () => undefined },
+        new AbortController().signal,
+        insertFailHost,
+        {
+          pollIntervalMs: 1,
+          timeoutMs: 50,
+        },
+      ),
     ).rejects.toThrow(UserFacingError);
     expect(insertFailHost.injectTypePrompt).toHaveBeenCalledTimes(1);
   });
@@ -190,7 +245,12 @@ describe("GeminiComposer", () => {
       sendPromptToGemini("Prompt", { onStatus: () => undefined }, aborted.signal, host),
     ).rejects.toMatchObject({ name: "AbortError" });
     await expect(
-      sendPromptToGemini("Prompt", { onStatus: () => undefined }, new AbortController().signal, failingCreateHost),
+      sendPromptToGemini(
+        "Prompt",
+        { onStatus: () => undefined },
+        new AbortController().signal,
+        failingCreateHost,
+      ),
     ).rejects.toThrow(/tabs unavailable/);
   });
 });

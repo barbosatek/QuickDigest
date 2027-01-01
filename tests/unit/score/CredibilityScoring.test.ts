@@ -214,15 +214,17 @@ describe("ScoreEngines", () => {
         create: vi.fn().mockImplementation(async () => {
           const id = ++sessionNum;
           return {
-            prompt: vi.fn().mockImplementation(async (_p: string, opts?: { responseConstraint?: unknown }) => {
-              if (id === 1) {
-                throw new DOMException("Quota exceeded", "QuotaExceededError");
-              }
-              if (opts?.responseConstraint) {
-                throw new Error("Schema unsupported");
-              }
-              return validJson;
-            }),
+            prompt: vi
+              .fn()
+              .mockImplementation(async (_p: string, opts?: { responseConstraint?: unknown }) => {
+                if (id === 1) {
+                  throw new DOMException("Quota exceeded", "QuotaExceededError");
+                }
+                if (opts?.responseConstraint) {
+                  throw new Error("Schema unsupported");
+                }
+                return validJson;
+              }),
             promptStreaming: vi.fn(),
             destroy: vi.fn(() => {
               destroys.push(id);
@@ -239,6 +241,51 @@ describe("ScoreEngines", () => {
     expect(score.overall).toBe(85);
     expect(sessionNum).toBe(2);
     expect(destroys).toEqual([1, 2]);
+  });
+
+  it("ChromeScoreEngine_MissingOrUnavailableApiOrUnparseableOutput_ThrowsUserFacingError", async () => {
+    // Arrange
+    const noApiEngine = new ChromeScoreEngine({});
+    const unavailableEngine = new ChromeScoreEngine({
+      languageModel: {
+        availability: vi.fn().mockResolvedValue("unavailable"),
+        create: vi.fn(),
+      },
+    });
+    const badJsonEngine = new ChromeScoreEngine({
+      languageModel: {
+        availability: vi.fn().mockResolvedValue("available"),
+        create: vi.fn().mockResolvedValue({
+          prompt: vi.fn().mockResolvedValue("not valid json"),
+          promptStreaming: vi.fn(),
+          destroy: vi.fn(),
+        }),
+      },
+    });
+    const abortedEngine = new ChromeScoreEngine({
+      languageModel: {
+        availability: vi.fn().mockResolvedValue("available"),
+        create: vi.fn().mockResolvedValue({
+          prompt: vi.fn().mockRejectedValue(new DOMException("Aborted", "AbortError")),
+          promptStreaming: vi.fn(),
+          destroy: vi.fn(),
+        }),
+      },
+    });
+
+    // Act & Assert
+    await expect(noApiEngine.score(INPUT, new AbortController().signal)).rejects.toThrow(
+      UserFacingError,
+    );
+    await expect(unavailableEngine.score(INPUT, new AbortController().signal)).rejects.toThrow(
+      UserFacingError,
+    );
+    await expect(badJsonEngine.score(INPUT, new AbortController().signal)).rejects.toThrow(
+      UserFacingError,
+    );
+    await expect(abortedEngine.score(INPUT, new AbortController().signal)).rejects.toMatchObject({
+      name: "AbortError",
+    });
   });
 
   it("CustomEndpointScoreEngine_UnparseableFirstAttempt_RetriesAtLowerTemperature", async () => {
@@ -280,11 +327,12 @@ describe("ScoreEngines", () => {
 
   it("CustomEndpointScoreEngine_DoubleUnparseableOutput_ThrowsUserFacingError", async () => {
     // Arrange
-    const fetchMock = vi.fn().mockImplementation(async () =>
-      new Response(JSON.stringify({ choices: [{ message: { content: "bad" } }] }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      }),
+    const fetchMock = vi.fn().mockImplementation(
+      async () =>
+        new Response(JSON.stringify({ choices: [{ message: { content: "bad" } }] }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
     );
     const engine = new CustomEndpointScoreEngine(
       { url: "http://127.0.0.1:11434/v1", model: "llama3", apiKey: "" },
@@ -292,6 +340,8 @@ describe("ScoreEngines", () => {
     );
 
     // Act & Assert
-    await expect(engine.score(INPUT, new AbortController().signal)).rejects.toThrow(UserFacingError);
+    await expect(engine.score(INPUT, new AbortController().signal)).rejects.toThrow(
+      UserFacingError,
+    );
   });
 });

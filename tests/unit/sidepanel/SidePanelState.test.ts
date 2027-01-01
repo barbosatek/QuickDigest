@@ -1,10 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Article } from "../../../src/article/Article";
 import { UserFacingError } from "../../../src/shared/UserFacingError";
-import {
-  renderSafeMarkdown,
-  userFacingMessage,
-} from "../../../src/sidepanel/MarkdownRenderer";
+import { renderSafeMarkdown, userFacingMessage } from "../../../src/sidepanel/MarkdownRenderer";
 import {
   SidePanelState,
   type PanelIntent,
@@ -22,7 +19,9 @@ const ARTICLE: Article = {
 describe("MarkdownRenderer", () => {
   it("RenderSafeMarkdown_HtmlWithScriptTag_SanitizesDangerousMarkup", () => {
     // Arrange & Act
-    const html = renderSafeMarkdown("**Bold** <script>alert(1)</script><img src=x onerror=alert(1)>");
+    const html = renderSafeMarkdown(
+      "**Bold** <script>alert(1)</script><img src=x onerror=alert(1)>",
+    );
 
     // Assert
     expect(html).toContain("<strong>Bold</strong>");

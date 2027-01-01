@@ -1,8 +1,7 @@
 import { UserFacingError } from "../shared/UserFacingError";
 
 export type GeminiTypeResult =
-  | { ok: true }
-  | { ok: false; reason: "composer-not-found" | "insert-failed" };
+  { ok: true } | { ok: false; reason: "composer-not-found" | "insert-failed" };
 
 export interface GeminiTabInfo {
   id: number;

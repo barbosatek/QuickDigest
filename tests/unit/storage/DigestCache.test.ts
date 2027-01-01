@@ -100,8 +100,13 @@ describe("DigestCache", () => {
     };
 
     // Act & Assert
-    await expect(saveCachedDigest(makeDigest("https://example.com/x", 1), broken)).resolves.toBeUndefined();
+    await expect(
+      saveCachedDigest(makeDigest("https://example.com/x", 1), broken),
+    ).resolves.toBeUndefined();
     await expect(loadCachedDigest("https://example.com/x", broken)).resolves.toBeNull();
     await expect(deleteCachedDigest("https://example.com/x", broken)).resolves.toBeUndefined();
+    await expect(saveCachedDigest(makeDigest("", 1), null)).resolves.toBeUndefined();
+    await expect(loadCachedDigest("", null)).resolves.toBeNull();
+    await expect(deleteCachedDigest("", null)).resolves.toBeUndefined();
   });
 });

@@ -16,7 +16,11 @@ export class CustomEndpointChatEngine implements ChatEngine {
     private readonly fetchImpl?: typeof fetch,
   ) {}
 
-  async start(context: ChatContext, _progress: Progress, _signal: AbortSignal): Promise<ChatSession> {
+  async start(
+    context: ChatContext,
+    _progress: Progress,
+    _signal: AbortSignal,
+  ): Promise<ChatSession> {
     const systemPrompt = buildChatSystemPrompt(
       this.template,
       context,

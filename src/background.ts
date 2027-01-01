@@ -16,7 +16,8 @@ const host: BackgroundHost = {
   setPanelBehavior: (opts) => chrome.sidePanel.setPanelBehavior(opts),
   setSidePanelOptions: (opts) => chrome.sidePanel.setOptions(opts),
   openSidePanel: (opts) => chrome.sidePanel.open(opts),
-  closeSidePanel: typeof sidePanelApi.close === "function" ? (opts) => sidePanelApi.close!(opts) : undefined,
+  closeSidePanel:
+    typeof sidePanelApi.close === "function" ? (opts) => sidePanelApi.close!(opts) : undefined,
   removeAllContextMenus: () =>
     new Promise((resolve) => {
       chrome.contextMenus.removeAll(() => resolve());
@@ -25,7 +26,10 @@ const host: BackgroundHost = {
     chrome.contextMenus.create({
       id: opts.id,
       title: opts.title,
-      contexts: opts.contexts as [chrome.contextMenus.ContextType, ...chrome.contextMenus.ContextType[]],
+      contexts: opts.contexts as [
+        chrome.contextMenus.ContextType,
+        ...chrome.contextMenus.ContextType[],
+      ],
     });
   },
   setBadgeText: (tabId, text) => chrome.action.setBadgeText({ tabId, text }),
@@ -75,41 +79,48 @@ chrome.runtime.onConnect.addListener((port) => {
   if (port.name === "quickdigest:speech-stream") {
     const abortController = new AbortController();
     port.onDisconnect.addListener(() => abortController.abort());
-    port.onMessage.addListener(async (msg: { type?: string; url?: string; headers?: Record<string, string>; body?: string }) => {
-      if (msg.type !== "start" || !msg.url) return;
-      try {
-        const response = await fetch(msg.url, {
-          method: "POST",
-          headers: msg.headers ?? {},
-          body: msg.body,
-          signal: abortController.signal,
-        });
-        port.postMessage({ type: "status", status: response.status });
-        if (!response.ok || !response.body) {
+    port.onMessage.addListener(
+      async (msg: {
+        type?: string;
+        url?: string;
+        headers?: Record<string, string>;
+        body?: string;
+      }) => {
+        if (msg.type !== "start" || !msg.url) return;
+        try {
+          const response = await fetch(msg.url, {
+            method: "POST",
+            headers: msg.headers ?? {},
+            body: msg.body,
+            signal: abortController.signal,
+          });
+          port.postMessage({ type: "status", status: response.status });
+          if (!response.ok || !response.body) {
+            port.postMessage({ type: "done" });
+            return;
+          }
+          const reader = response.body.getReader();
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            if (value && value.length > 0) {
+              port.postMessage({ type: "chunk", data: bytesToBase64(value) });
+            }
+          }
           port.postMessage({ type: "done" });
-          return;
-        }
-        const reader = response.body.getReader();
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          if (value && value.length > 0) {
-            port.postMessage({ type: "chunk", data: bytesToBase64(value) });
+        } catch (error) {
+          if (error instanceof Error && error.name === "AbortError") return;
+          try {
+            port.postMessage({
+              type: "error",
+              message: error instanceof Error ? error.message : String(error),
+            });
+          } catch {
+            // Port already disconnected.
           }
         }
-        port.postMessage({ type: "done" });
-      } catch (error) {
-        if (error instanceof Error && error.name === "AbortError") return;
-        try {
-          port.postMessage({
-            type: "error",
-            message: error instanceof Error ? error.message : String(error),
-          });
-        } catch {
-          // Port already disconnected.
-        }
-      }
-    });
+      },
+    );
     return;
   }
 

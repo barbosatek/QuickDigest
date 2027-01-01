@@ -5,6 +5,7 @@ import { buildVideoPrompt } from "../prompts/PromptBuilder";
 import { enginesFor } from "../providers/ProviderFactory";
 import { MIN_SCORE_WORDS, countWords, verdictLabel, type ArticleScore } from "../score/ScoreTypes";
 import {
+  endpointPermissionPattern,
   isEndpointComplete,
   isSpeechEndpointComplete,
   loadSettings,
@@ -15,11 +16,7 @@ import {
 import { setDebugMode } from "../shared/DebugLog";
 import { pageKey } from "../shared/PageKey";
 import { UserFacingError } from "../shared/UserFacingError";
-import {
-  PANEL_PORT_PREFIX,
-  panelIntentKey,
-  type PanelIntent,
-} from "../shell/BackgroundController";
+import { PANEL_PORT_PREFIX, panelIntentKey, type PanelIntent } from "../shell/BackgroundController";
 import { speechPlayerFor } from "../speech/SpeechFactory";
 import type { SpeechPlayer } from "../speech/SpeechPlayer";
 import { markdownToSpeechText } from "../speech/SpeechText";
@@ -68,7 +65,12 @@ function syncControlsFromState(): void {
   byId<HTMLInputElement>("ste-toggle").checked = Boolean(opts.simplifiedEnglish);
 }
 
-function renderScore(score?: ArticleScore, note?: string, actionLabel?: string, onAction?: () => void): void {
+function renderScore(
+  score?: ArticleScore,
+  note?: string,
+  actionLabel?: string,
+  onAction?: () => void,
+): void {
   const card = byId("score-card");
   if (!score && !note) {
     card.hidden = true;
@@ -77,7 +79,7 @@ function renderScore(score?: ArticleScore, note?: string, actionLabel?: string, 
   card.hidden = false;
   byId("score-overall").textContent = score ? `${score.overall}/100` : "Article Signal Score";
   byId("score-verdict").textContent = score ? verdictLabel(score.verdict) : "";
-  byId("score-summary").textContent = score ? score.summary : note ?? "";
+  byId("score-summary").textContent = score ? score.summary : (note ?? "");
   const list = byId("score-signals");
   list.innerHTML = "";
   for (const sig of score?.signals ?? []) {
@@ -139,7 +141,8 @@ function renderVisibility(): void {
   } else {
     sumBtn.textContent = isYouTube ? "Summarize YouTube Video" : "Summarize this article";
   }
-  sumBtn.disabled = isYouTube && state.launchedVideoPageKey === shownPageKey && !state.activeRunKind;
+  sumBtn.disabled =
+    isYouTube && state.launchedVideoPageKey === shownPageKey && !state.activeRunKind;
   byId<HTMLButtonElement>("chat-send-btn").textContent =
     state.activeRunKind === "chat" ? "Stop" : "Send";
 }
@@ -167,7 +170,7 @@ async function readActiveTabArticle(): Promise<Article> {
   if (!tab.url || (!tab.url.startsWith("http://") && !tab.url.startsWith("https://"))) {
     throw new UserFacingError("QuickDigest can only summarize http:// and https:// web pages.");
   }
-  const originPattern = `${new URL(tab.url).origin}/*`;
+  const originPattern = endpointPermissionPattern(tab.url);
   const hasPerm = await chrome.permissions.contains({ origins: [originPattern] });
   if (!hasPerm) {
     const granted = await chrome.permissions.request({ origins: [originPattern] });
@@ -194,9 +197,14 @@ async function runArticleScore(force = false): Promise<void> {
     return;
   }
   if (digest.article.isPreview && !force) {
-    renderScore(undefined, "Skipped automatic scoring on members-only preview.", "Score preview anyway", () => {
-      void runArticleScore(true);
-    });
+    renderScore(
+      undefined,
+      "Skipped automatic scoring on members-only preview.",
+      "Score preview anyway",
+      () => {
+        void runArticleScore(true);
+      },
+    );
     return;
   }
 
@@ -413,7 +421,10 @@ async function startOrToggleSpeech(): Promise<void> {
           byId<HTMLButtonElement>("speech-play-btn").textContent =
             s === "playing" ? "Pause" : s === "paused" ? "Resume" : "Read aloud";
           byId<HTMLButtonElement>("speech-stop-btn").hidden = s === "idle";
-          setBadge(s === "playing" ? "▶" : state.digest ? "✓" : "", s === "playing" ? "#4f46e5" : "#059669");
+          setBadge(
+            s === "playing" ? "▶" : state.digest ? "✓" : "",
+            s === "playing" ? "#4f46e5" : "#059669",
+          );
         },
         onEnd: () => {
           setBadge(state.digest ? "✓" : "", "#059669");
@@ -430,7 +441,8 @@ async function startOrToggleSpeech(): Promise<void> {
         const seekEl = byId<HTMLInputElement>("speech-seek");
         seekEl.max = String(Math.max(1, tl.duration));
         seekEl.value = String(tl.position);
-        byId("speech-time").textContent = `${formatTime(tl.position)} / ${tl.exact ? "" : "~"}${formatTime(tl.duration)}`;
+        byId("speech-time").textContent =
+          `${formatTime(tl.position)} / ${tl.exact ? "" : "~"}${formatTime(tl.duration)}`;
       }, 250);
     }
   } catch (error) {
@@ -623,7 +635,10 @@ async function init(): Promise<void> {
       setStatus("Configure custom endpoint URL and model in Options first.");
       return;
     }
-    if (speechProvider === "endpoint" && !isSpeechEndpointComplete(state.currentSettings.speechEndpoint)) {
+    if (
+      speechProvider === "endpoint" &&
+      !isSpeechEndpointComplete(state.currentSettings.speechEndpoint)
+    ) {
       setStatus("Configure custom speech endpoint URL and model in Options first.");
       return;
     }

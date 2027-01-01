@@ -1,8 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  DEFAULT_SETTINGS,
-  type Settings,
-} from "../../../src/settings/Settings";
+import { DEFAULT_SETTINGS, type Settings } from "../../../src/settings/Settings";
 import {
   OPTIONS_PANES,
   isOptionsPane,
@@ -187,7 +184,9 @@ describe("OptionsController", () => {
 
   it("ParseOptionsDraft_IncompleteEndpointsAndBadSpeechUrl_FocusesOffendingPane", () => {
     // Arrange & Act
-    const missingAi = parseOptionsDraft(makeDraft({ provider: "custom", endpointUrl: "", endpointModel: "" }));
+    const missingAi = parseOptionsDraft(
+      makeDraft({ provider: "custom", endpointUrl: "", endpointModel: "" }),
+    );
     const missingSpeech = parseOptionsDraft(
       makeDraft({ speechProvider: "endpoint", speechEndpointUrl: "", speechEndpointModel: "" }),
     );

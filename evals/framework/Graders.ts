@@ -105,7 +105,9 @@ export function wordCountGrader(bounds: { min?: number; max?: number }): SyncEva
         name: "word-count",
         pass,
         score: pass ? 100 : 0,
-        reason: pass ? undefined : `Word count ${words} outside [${bounds.min ?? 0}, ${bounds.max ?? "∞"}].`,
+        reason: pass
+          ? undefined
+          : `Word count ${words} outside [${bounds.min ?? 0}, ${bounds.max ?? "∞"}].`,
       };
     },
   };
@@ -214,10 +216,11 @@ export function steComplianceGrader(maxSentenceWords = 28): SyncEvalGrader {
           break;
         }
       }
-      const ingWords = stripped
-        .toLowerCase()
-        .match(/\b[a-z]{4,}ing\b/g)
-        ?.filter((w) => !STE_ING_ALLOWLIST.has(w)) ?? [];
+      const ingWords =
+        stripped
+          .toLowerCase()
+          .match(/\b[a-z]{4,}ing\b/g)
+          ?.filter((w) => !STE_ING_ALLOWLIST.has(w)) ?? [];
       if (ingWords.length > 2) {
         reasons.push(`Too many -ing forms (${ingWords.length}).`);
       }

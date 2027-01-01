@@ -151,7 +151,9 @@ function sanitizeRate(value: unknown): number {
   return num;
 }
 
-export async function loadSettings(storage: KeyValueStorage = defaultLocalStorage()): Promise<Settings> {
+export async function loadSettings(
+  storage: KeyValueStorage = defaultLocalStorage(),
+): Promise<Settings> {
   const raw = await storage.get(null);
   const rawEndpoint =
     raw.endpoint && typeof raw.endpoint === "object"
@@ -200,11 +202,9 @@ export async function loadSettings(storage: KeyValueStorage = defaultLocalStorag
       apiKey: typeof rawSpeechEndpoint.apiKey === "string" ? rawSpeechEndpoint.apiKey : "",
       voice: typeof rawSpeechEndpoint.voice === "string" ? rawSpeechEndpoint.voice : "",
     },
-    speechInstructions:
-      typeof raw.speechInstructions === "string" ? raw.speechInstructions : "",
+    speechInstructions: typeof raw.speechInstructions === "string" ? raw.speechInstructions : "",
     speechRefAudio: typeof raw.speechRefAudio === "string" ? raw.speechRefAudio : "",
-    speechRefAudioName:
-      typeof raw.speechRefAudioName === "string" ? raw.speechRefAudioName : "",
+    speechRefAudioName: typeof raw.speechRefAudioName === "string" ? raw.speechRefAudioName : "",
     speechRefText: typeof raw.speechRefText === "string" ? raw.speechRefText : "",
     speechLockVoice:
       typeof raw.speechLockVoice === "boolean"

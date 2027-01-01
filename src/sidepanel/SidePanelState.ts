@@ -163,7 +163,10 @@ export class SidePanelState {
   async commitChatTurn(question: string, callbacks: SidePanelRunCallbacks): Promise<string> {
     const answer = await callbacks.ask(question);
     if (this.digest) {
-      this.digest.chatMessages.push({ role: "user", text: question }, { role: "model", text: answer });
+      this.digest.chatMessages.push(
+        { role: "user", text: question },
+        { role: "model", text: answer },
+      );
     }
     return answer;
   }

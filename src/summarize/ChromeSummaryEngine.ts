@@ -38,7 +38,10 @@ export interface LanguageModelSessionLike {
   contextUsage?: number;
   measureInputUsage?(prompt: string, options?: { signal?: AbortSignal }): Promise<number>;
   measureContextUsage?(prompt: string, options?: { signal?: AbortSignal }): Promise<number>;
-  prompt(input: string, options?: { signal?: AbortSignal; responseConstraint?: unknown }): Promise<string>;
+  prompt(
+    input: string,
+    options?: { signal?: AbortSignal; responseConstraint?: unknown },
+  ): Promise<string>;
   promptStreaming(input: string, options?: { signal?: AbortSignal }): AsyncIterable<string>;
   destroy(): void;
 }
@@ -253,7 +256,10 @@ export class ChromeSummaryEngine implements SummaryEngine {
         return { article: { ...article, paragraphs }, prompt: candidatePrompt };
       }
 
-      const maxChars = Math.max(80, Math.floor((totalChars * targetQuota) / Math.max(1, usage) * 0.5));
+      const maxChars = Math.max(
+        80,
+        Math.floor(((totalChars * targetQuota) / Math.max(1, usage)) * 0.5),
+      );
       const sections = chunkParagraphs(paragraphs, maxChars);
       const condensedSections: string[] = [];
 
@@ -266,8 +272,7 @@ export class ChromeSummaryEngine implements SummaryEngine {
           signal,
         });
         try {
-          const langHint =
-            options.summaryLanguage === "auto" ? `\n${AUTO_LANGUAGE_NOTE}` : "";
+          const langHint = options.summaryLanguage === "auto" ? `\n${AUTO_LANGUAGE_NOTE}` : "";
           const sectionSummary = await sectionSession.prompt(
             `Summarize this part of the article:${langHint}\n\n${sections[i]}`,
             { signal },

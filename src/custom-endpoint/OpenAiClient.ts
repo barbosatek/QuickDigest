@@ -164,7 +164,9 @@ export async function streamChatCompletion(options: StreamChatOptions): Promise<
       if (isAbortError(error)) {
         throw error;
       }
-      throw new UserFacingError(`Could not reach AI endpoint at ${url}. Check the URL and network.`);
+      throw new UserFacingError(
+        `Could not reach AI endpoint at ${url}. Check the URL and network.`,
+      );
     }
 
     if ((response.status === 429 || response.status === 503) && attempt < MAX_RETRIES) {

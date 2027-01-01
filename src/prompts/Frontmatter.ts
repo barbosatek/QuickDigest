@@ -1,8 +1,6 @@
 export type FrontmatterScalar = string | number | boolean;
 export type FrontmatterValue =
-  | FrontmatterScalar
-  | Record<string, FrontmatterScalar>
-  | FrontmatterScalar[];
+  FrontmatterScalar | Record<string, FrontmatterScalar> | FrontmatterScalar[];
 
 export interface ParsedFrontmatter {
   data: Record<string, FrontmatterValue>;

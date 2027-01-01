@@ -33,7 +33,12 @@ export const SCORE_JSON_SCHEMA = {
     isVendorOrProductPromo: { type: "boolean" },
     evidenceTier: {
       type: "string",
-      enum: ["strong-primary", "moderate-or-secondary", "weak-or-unverified", "deceptive-or-filler"],
+      enum: [
+        "strong-primary",
+        "moderate-or-secondary",
+        "weak-or-unverified",
+        "deceptive-or-filler",
+      ],
     },
     headlineTier: {
       type: "string",

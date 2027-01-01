@@ -248,8 +248,14 @@ class SpeechRender {
         if (!this.config.streaming) {
           await this.fetchMp3Chunk(input, lockedRefAudio, lockedRefText);
         } else {
-          const captureVoice = !hasCustomRef && this.config.lockVoice && i === 0 && this.chunks.length > 1;
-          const captured = await this.streamWavChunk(input, lockedRefAudio, lockedRefText, captureVoice);
+          const captureVoice =
+            !hasCustomRef && this.config.lockVoice && i === 0 && this.chunks.length > 1;
+          const captured = await this.streamWavChunk(
+            input,
+            lockedRefAudio,
+            lockedRefText,
+            captureVoice,
+          );
           if (captureVoice && captured) {
             lockedRefAudio = captured;
             lockedRefText = input;
@@ -264,8 +270,7 @@ class SpeechRender {
         return;
       }
       this.failed = true;
-      const err =
-        error instanceof Error ? error : new UserFacingError("Speech generation failed.");
+      const err = error instanceof Error ? error : new UserFacingError("Speech generation failed.");
       this.onFailure(err);
     }
   }

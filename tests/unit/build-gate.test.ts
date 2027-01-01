@@ -61,7 +61,9 @@ describe("runBuildGate", () => {
     // Assert
     expect(result.exitCode).toBe(2);
     expect(calls).toEqual(["pnpm test:unit", "pnpm test:integration"]);
-    expect(result.messages.some((m) => m.includes("Failed required level: Integration"))).toBe(true);
+    expect(result.messages.some((m) => m.includes("Failed required level: Integration"))).toBe(
+      true,
+    );
   });
 
   it("RunBuildGate_OptionalLevelWouldFail_SkipsAndBuildsSuccessfully", () => {

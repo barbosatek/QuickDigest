@@ -5,16 +5,9 @@ import { CustomEndpointSummaryEngine } from "../custom-endpoint/CustomEndpointSu
 import { ChromeScoreEngine } from "../score/ChromeScoreEngine";
 import { CustomEndpointScoreEngine } from "../score/CustomEndpointScoreEngine";
 import type { ArticleScoreEngine } from "../score/ScoreTypes";
-import {
-  endpointPermissionPattern,
-  isEndpointComplete,
-  type Settings,
-} from "../settings/Settings";
+import { endpointPermissionPattern, isEndpointComplete, type Settings } from "../settings/Settings";
 import { UserFacingError } from "../shared/UserFacingError";
-import {
-  ChromeSummaryEngine,
-  type ChromeAiRuntime,
-} from "../summarize/ChromeSummaryEngine";
+import { ChromeSummaryEngine, type ChromeAiRuntime } from "../summarize/ChromeSummaryEngine";
 import type { SummaryEngine } from "../summarize/SummaryTypes";
 
 export interface ProviderBundle {
@@ -56,22 +49,14 @@ export async function enginesFor(
         settings.summaryTemplate,
         deps.fetchImpl,
       ),
-      chat: new CustomEndpointChatEngine(
-        settings.endpoint,
-        settings.chatTemplate,
-        deps.fetchImpl,
-      ),
+      chat: new CustomEndpointChatEngine(settings.endpoint, settings.chatTemplate, deps.fetchImpl),
       score: new CustomEndpointScoreEngine(settings.endpoint, deps.fetchImpl),
     };
   }
 
   return {
     summary: new ChromeSummaryEngine(settings.summaryTemplate, deps.chromeRuntime),
-    chat: new ChromeChatEngine(
-      settings.chatTemplate,
-      settings.summaryLanguage,
-      deps.chromeRuntime,
-    ),
+    chat: new ChromeChatEngine(settings.chatTemplate, settings.summaryLanguage, deps.chromeRuntime),
     score: new ChromeScoreEngine(deps.chromeRuntime),
   };
 }

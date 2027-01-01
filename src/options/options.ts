@@ -218,11 +218,11 @@ async function init(): Promise<void> {
     });
   });
 
-  document.querySelectorAll<HTMLInputElement>('input[name="provider"], input[name="speechProvider"]').forEach(
-    (input) => {
+  document
+    .querySelectorAll<HTMLInputElement>('input[name="provider"], input[name="speechProvider"]')
+    .forEach((input) => {
       input.addEventListener("change", syncVisibility);
-    },
-  );
+    });
 
   byId<HTMLInputElement>("speech-ref-file").addEventListener("change", async (event) => {
     const file = (event.target as HTMLInputElement).files?.[0];
@@ -232,7 +232,9 @@ async function init(): Promise<void> {
       setStatus("Reference clip ready. Click Save changes to persist.", "ok");
     } catch (error) {
       setStatus(
-        error instanceof UserFacingError ? error.message : "Something went wrong. Please try again.",
+        error instanceof UserFacingError
+          ? error.message
+          : "Something went wrong. Please try again.",
         "error",
       );
     }

@@ -1,25 +1,25 @@
 {
   "unit": {
     "name": "Unit",
-    "command": "pnpm test:unit",
+    "command": "npm run test:unit",
     "required": true
   },
   "levels": [
     {
       "name": "Integration",
-      "command": "pnpm test:integration",
+      "command": "npm run test:integration",
       "required": true
     },
     {
       "name": "Browser",
-      "command": "pnpm test:browser",
+      "command": "npm run test:browser",
       "required": true
     },
     {
       "name": "Evals",
-      "command": "pnpm test:evals",
+      "command": "npm run test:evals",
       "required": true
     }
   ],
-  "buildCommand": "pnpm compile"
+  "buildCommand": "npm run compile"
 }

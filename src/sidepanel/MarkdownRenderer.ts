@@ -20,7 +20,10 @@ function sanitizeElementTree(html: string): string {
       for (const attr of Array.from(child.attributes)) {
         const name = attr.name.toLowerCase();
         const value = attr.value.trim().toLowerCase();
-        if (name.startsWith("on") || ((name === "href" || name === "src") && value.startsWith("javascript:"))) {
+        if (
+          name.startsWith("on") ||
+          ((name === "href" || name === "src") && value.startsWith("javascript:"))
+        ) {
           child.removeAttribute(attr.name);
         }
       }

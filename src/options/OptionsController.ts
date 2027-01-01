@@ -113,7 +113,12 @@ export function parseOptionsDraft(draft: OptionsDraft): ParseOptionsResult {
       focusPane: "speech",
     };
   }
-  if (!hasRefAudio && hasRefText && draft.speechProvider === "endpoint" && !draft.speechRefAudioName) {
+  if (
+    !hasRefAudio &&
+    hasRefText &&
+    draft.speechProvider === "endpoint" &&
+    !draft.speechRefAudioName
+  ) {
     return {
       ok: false,
       message: "Upload a reference audio clip or clear the reference transcript.",
@@ -162,8 +167,7 @@ export interface OptionsSaveHost {
 }
 
 export type SaveOptionsResult =
-  | { ok: true }
-  | { ok: false; message: string; focusPane?: OptionsPane };
+  { ok: true } | { ok: false; message: string; focusPane?: OptionsPane };
 
 export async function validateAndSaveOptions(
   draft: OptionsDraft,

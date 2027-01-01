@@ -11,18 +11,16 @@ When initializing a project from this template or refreshing its setup, use [`$s
 ## Project
 
 - **Purpose:** Manifest V3 Chrome extension (**QuickDigest**) that summarizes web articles, scores argument substance versus clickbait, supports grounded follow-up Q&A, hands off YouTube videos to Gemini, and reads content aloud in a tab-scoped side panel.
-- **Stack:** TypeScript, Vite, Vitest, pnpm, Chrome Manifest V3 (vanilla TypeScript/HTML, Chrome 138+), plus an optional Swift native messaging host on macOS 26+ for Apple Intelligence.
+- **Stack:** TypeScript, Vite, Vitest, Playwright, pnpm, Chrome Manifest V3 (vanilla TypeScript/HTML, Chrome 138+). *(Apple Intelligence macOS native host is out of scope for v1.0; [ADR-0003](docs/adr/0003-stateless-native-messaging-host-for-apple-intelligence.md) is deprecated.)*
 
 ## Commands
 
-> **Status: Proposed (pending scaffold).** No `package.json` or build runner exists in this repository yet. Wire these exact scripts and the required test gate when scaffolding.
-
 - **Install:** `pnpm install`
 - **Dev:** `pnpm dev`
-- **Unit tests (≥90% coverage):** `pnpm test:unit` *(Vitest with `@vitest/coverage-v8`, `≥90%` line-coverage threshold, fail on zero tests)*
+- **Unit tests (≥90% coverage):** `pnpm test:unit` *(Vitest with `@vitest/coverage-v8`, `≥90%` line-coverage threshold, `passWithNoTests: false`)*
 - **Typecheck:** `pnpm typecheck`
 - **Lint / Format:** `pnpm lint` *(and `pnpm format:check`)*
-- **Build:** `pnpm build` *(runs Unit, Integration, Browser, and Evals in order, then bundles `dist/`)*
+- **Build:** `pnpm build` *(enforces [build-levels.json](build-levels.json): Unit → Integration → Browser → Evals → `pnpm compile`)*
 
 ### Other Test Levels
 
@@ -31,6 +29,8 @@ When initializing a project from this template or refreshing its setup, use [`$s
 | Integration | `pnpm test:integration` | Yes |
 | Browser | `pnpm test:browser` | Yes |
 | Evals | `pnpm test:evals` | Yes |
+
+> **Deferred Live Local-LLM Integration:** Live local LLM servers (Ollama, LM Studio, oMLX) and live Chrome Gemini Nano hardware runs are not available in this environment and are deferred until a local LLM runtime is accessible. `pnpm test:integration`, `pnpm test:browser`, and `pnpm test:evals` verify the full HTTP/SSE/WAV, MV3 Chromium, and deterministic eval contracts using real loopback servers and mocks.
 
 ## Communication
 

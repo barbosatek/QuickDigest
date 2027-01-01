@@ -36,12 +36,14 @@ describe("chatCompletionsUrl", () => {
 describe("streamChatCompletion", () => {
   it("StreamChatCompletion_SplitSseAndTrailingLineWithoutNewline_AccumulatesFullText", async () => {
     // Arrange (regression for B2b: trailing SSE line without \n at EOF)
-    const fetchMock = vi.fn().mockResolvedValue(
-      makeSseResponse([
-        'data: {"choices":[{"delta":{"content":"Hello "}}]}\n\n',
-        'data: {"choices":[{"delta":{"content":"world"}}]}',
-      ]),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        makeSseResponse([
+          'data: {"choices":[{"delta":{"content":"Hello "}}]}\n\n',
+          'data: {"choices":[{"delta":{"content":"world"}}]}',
+        ]),
+      );
     const seen: string[] = [];
 
     // Act
@@ -95,7 +97,9 @@ describe("streamChatCompletion", () => {
       .mockResolvedValueOnce(new Response("rate limited", { status: 429 }))
       .mockResolvedValueOnce(new Response("busy", { status: 503 }))
       .mockResolvedValueOnce(
-        makeSseResponse(['data: {"choices":[{"delta":{"content":"Recovered"}}]}\n\ndata: [DONE]\n\n']),
+        makeSseResponse([
+          'data: {"choices":[{"delta":{"content":"Recovered"}}]}\n\ndata: [DONE]\n\n',
+        ]),
       );
     const retries: number[] = [];
 

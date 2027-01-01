@@ -85,7 +85,11 @@ describe("ChromeChatEngine", () => {
     const texts: string[] = [];
 
     // Act
-    const session = await engine.start(CONTEXT, { onStatus: () => undefined, onText: () => undefined }, new AbortController().signal);
+    const session = await engine.start(
+      CONTEXT,
+      { onStatus: () => undefined, onText: () => undefined },
+      new AbortController().signal,
+    );
     const reply = await session.ask(
       "Follow up?",
       { onStatus: () => undefined, onText: (t) => texts.push(t) },
@@ -158,7 +162,11 @@ describe("CustomEndpointChatEngine", () => {
 
     // Act
     await expect(
-      session.ask("Bad question", { onStatus: () => undefined, onText: () => undefined }, new AbortController().signal),
+      session.ask(
+        "Bad question",
+        { onStatus: () => undefined, onText: () => undefined },
+        new AbortController().signal,
+      ),
     ).rejects.toThrow(UserFacingError);
 
     const answer = await session.ask(

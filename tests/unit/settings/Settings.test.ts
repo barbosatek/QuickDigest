@@ -140,9 +140,9 @@ describe("Settings", () => {
 
   it("IsEndpointCompleteAndSpeechEndpointComplete_ValidAndMissingFields_ChecksUrlAndModelOnly", () => {
     // Arrange & Act & Assert
-    expect(isEndpointComplete({ url: "https://api.example.com/v1", model: "gpt", apiKey: "" })).toBe(
-      true,
-    );
+    expect(
+      isEndpointComplete({ url: "https://api.example.com/v1", model: "gpt", apiKey: "" }),
+    ).toBe(true);
     expect(isEndpointComplete({ url: "   ", model: "gpt", apiKey: "k" })).toBe(false);
     expect(isEndpointComplete({ url: "https://api.example.com/v1", model: "", apiKey: "k" })).toBe(
       false,
@@ -155,9 +155,9 @@ describe("Settings", () => {
         voice: "",
       }),
     ).toBe(true);
-    expect(
-      isSpeechEndpointComplete({ url: "", model: "tts-1", apiKey: "", voice: "alloy" }),
-    ).toBe(false);
+    expect(isSpeechEndpointComplete({ url: "", model: "tts-1", apiKey: "", voice: "alloy" })).toBe(
+      false,
+    );
   });
 
   it("EndpointPermissionPattern_ValidHttpHttpsAndInvalidSchemes_StripsPortAndPathOrThrows", () => {

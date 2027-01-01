@@ -1,11 +1,6 @@
 import type { Article } from "../article/Article";
 import { articleText } from "../article/Article";
-import {
-  SCORE_VERDICT_BANDS,
-  SCORE_WEIGHTS,
-  countWords,
-  verdictLabel,
-} from "../score/ScoreTypes";
+import { SCORE_VERDICT_BANDS, SCORE_WEIGHTS, countWords, verdictLabel } from "../score/ScoreTypes";
 import type {
   BuiltInSummaryType,
   SummaryLanguage,
@@ -78,11 +73,7 @@ export interface StructuralSizePiece {
   videoOrderRule: string;
 }
 
-function expectString(
-  data: Record<string, FrontmatterValue>,
-  key: string,
-  source: string,
-): string {
+function expectString(data: Record<string, FrontmatterValue>, key: string, source: string): string {
   const val = data[key];
   if (typeof val !== "string" || !val.trim()) {
     throw new Error(`Missing or invalid string "${key}" in ${source}`);
@@ -90,11 +81,7 @@ function expectString(
   return val;
 }
 
-function expectNumber(
-  data: Record<string, FrontmatterValue>,
-  key: string,
-  source: string,
-): number {
+function expectNumber(data: Record<string, FrontmatterValue>, key: string, source: string): number {
   const val = data[key];
   if (typeof val !== "number" || !Number.isFinite(val)) {
     throw new Error(`Missing or invalid number "${key}" in ${source}`);
@@ -427,14 +414,7 @@ export function renderStyleBlock(params: {
   summaryLanguage?: SummaryLanguage;
   articleWords?: number;
 }): string {
-  const {
-    source,
-    type,
-    length,
-    wordLimit = true,
-    summaryLanguage = "en",
-    articleWords,
-  } = params;
+  const { source, type, length, wordLimit = true, summaryLanguage = "en", articleWords } = params;
   const piece = STYLE_PIECES[type];
   const formattedLength = formatStyleLength(piece, length, wordLimit, source, articleWords);
 

@@ -4,10 +4,7 @@ import {
   type Settings,
 } from "../settings/Settings";
 import { UserFacingError } from "../shared/UserFacingError";
-import {
-  EndpointSpeechPlayer,
-  type EndpointSpeechDeps,
-} from "./EndpointSpeechPlayer";
+import { EndpointSpeechPlayer, type EndpointSpeechDeps } from "./EndpointSpeechPlayer";
 import type { SpeechPlayer, SpeechPlayerCallbacks } from "./SpeechPlayer";
 import { WebSpeechPlayer, type WebSpeechDeps } from "./WebSpeechPlayer";
 

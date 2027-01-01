@@ -38,5 +38,6 @@ Route summarization, follow-up chat, and credibility scoring to the user's selec
 
 ## Verification Coverage
 
-- **Test-verified:** `ChromeSummaryEngine` (25/25), `chunkParagraphs` (6/6), OpenAI client (10/10), `CustomEndpointSummaryEngine` (7/7), macOS native client (10/10), and `MacosSummaryEngine` (13/13).
-- **Code-traced (blocked in headless sandbox):** `enginesFor` factory wiring, Chrome alternate `contextWindow`/`measureContextUsage` quota shapes, live Gemini Nano execution, live HTTP endpoints, and macOS 26 Swift native host compilation/execution.
+- **Test-verified:** `ChromeSummaryEngine` (unit), `chunkParagraphs` (unit), `OpenAiClient` (unit), `CustomEndpointSummaryEngine` (unit), and real `127.0.0.1` TCP/HTTP loopback integration + Playwright Chromium MV3 browser tests.
+- **Deferred (no local LLM access yet):** Live end-to-end verification against real local LLM servers (Ollama, LM Studio, oMLX) and live Chrome Gemini Nano hardware is deferred until local LLM access is available.
+- **Out of scope for v1.0:** Apple Intelligence macOS Native Host (`ADR-0003` deprecated).

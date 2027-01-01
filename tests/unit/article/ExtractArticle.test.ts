@@ -294,9 +294,9 @@ describe("extractArticle", () => {
   it("ExtractArticle_SerializedViaNewFunction_ExecutesWithZeroExternalReferences", () => {
     // Arrange (ADR-0008 serialization invariant)
     setHtml(`<body><article><h1>Standalone</h1><p>Works after toString().</p></article></body>`);
-    const standaloneFn = new Function(`return (${extractArticle.toString()})();`) as () =>
-      | Article
-      | null;
+    const standaloneFn = new Function(
+      `return (${extractArticle.toString()})();`,
+    ) as () => Article | null;
 
     // Act
     const result = standaloneFn();

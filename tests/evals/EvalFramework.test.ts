@@ -30,7 +30,12 @@ describe("Eval Graders", () => {
 
   it("DeterministicGraders_NormalAndViolatingOutputs_EvaluateAccurately", () => {
     // Arrange
-    const ctx = { id: "c1", description: "test", prompt: "p", input: { title: "Deep Modules Work" } };
+    const ctx = {
+      id: "c1",
+      description: "test",
+      prompt: "p",
+      input: { title: "Deep Modules Work" },
+    };
 
     // Act & Assert
     expect(nonEmptyGrader().grade("hello", ctx).pass).toBe(true);
@@ -78,7 +83,8 @@ describe("Eval Graders", () => {
 
   it("ParseJudgeJson_ReasonFirstOutputWithInflatedOverall_CapsOverallAtAverage", () => {
     // Arrange
-    const raw = '```json\n{"findings":["Good"],"scores":{"accuracy":60,"clarity":80},"overall":95}\n```';
+    const raw =
+      '```json\n{"findings":["Good"],"scores":{"accuracy":60,"clarity":80},"overall":95}\n```';
 
     // Act
     const parsed = parseJudgeJson(raw);

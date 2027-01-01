@@ -119,7 +119,10 @@ describe("WebSpeechPlayer", () => {
     const onEnd = vi.fn();
     const player = new WebSpeechPlayer(
       { onStateChange: () => undefined, onEnd, onError: () => undefined },
-      { synthesis: synth, createUtterance: (text) => ({ text, rate: 1, voice: null, onend: null, onerror: null }) },
+      {
+        synthesis: synth,
+        createUtterance: (text) => ({ text, rate: 1, voice: null, onend: null, onerror: null }),
+      },
     );
 
     // Act
@@ -136,7 +139,10 @@ describe("WebSpeechPlayer", () => {
     const onEnd = vi.fn();
     const player = new WebSpeechPlayer(
       { onStateChange: () => undefined, onEnd, onError: () => undefined },
-      { synthesis: synth, createUtterance: (text) => ({ text, rate: 1, voice: null, onend: null, onerror: null }) },
+      {
+        synthesis: synth,
+        createUtterance: (text) => ({ text, rate: 1, voice: null, onend: null, onerror: null }),
+      },
     );
 
     // Act: start, seek, finish last chunk naturally
@@ -201,10 +207,17 @@ describe("EndpointSpeechPlayer", () => {
   it("EndpointSpeechPlayer_Mp3ModeReplayAndDispose_ReusesAudioAndClosesAudioContext", async () => {
     // Arrange (regression for B7: dispose closes AudioContext)
     const audioCtx = makeFakeAudioContext();
-    const fetchMock = vi.fn(async () => new Response(new Uint8Array([1, 2, 3, 4]), { status: 200 }));
+    const fetchMock = vi.fn(
+      async () => new Response(new Uint8Array([1, 2, 3, 4]), { status: 200 }),
+    );
     const player = new EndpointSpeechPlayer(
       {
-        endpoint: { url: "http://127.0.0.1:8000/v1/audio/speech", model: "tts", apiKey: "k", voice: "alloy" },
+        endpoint: {
+          url: "http://127.0.0.1:8000/v1/audio/speech",
+          model: "tts",
+          apiKey: "k",
+          voice: "alloy",
+        },
         streaming: false,
         streamingInterval: 0.25,
         streamingBuffer: 0,
@@ -245,7 +258,12 @@ describe("EndpointSpeechPlayer", () => {
 
     const player = new EndpointSpeechPlayer(
       {
-        endpoint: { url: "http://127.0.0.1:8000/v1/audio/speech", model: "fish", apiKey: "", voice: "" },
+        endpoint: {
+          url: "http://127.0.0.1:8000/v1/audio/speech",
+          model: "fish",
+          apiKey: "",
+          voice: "",
+        },
         streaming: true,
         streamingInterval: 0.25,
         streamingBuffer: 0.5,
@@ -276,7 +294,12 @@ describe("EndpointSpeechPlayer", () => {
     const audioCtx = makeFakeAudioContext();
     const unauthorizedPlayer = new EndpointSpeechPlayer(
       {
-        endpoint: { url: "https://api.example.com/v1/audio/speech", model: "tts", apiKey: "bad", voice: "" },
+        endpoint: {
+          url: "https://api.example.com/v1/audio/speech",
+          model: "tts",
+          apiKey: "bad",
+          voice: "",
+        },
         streaming: false,
         streamingInterval: 0.25,
         streamingBuffer: 0,
@@ -294,7 +317,12 @@ describe("EndpointSpeechPlayer", () => {
 
     const emptyWavPlayer = new EndpointSpeechPlayer(
       {
-        endpoint: { url: "http://127.0.0.1:8000/v1/audio/speech", model: "fish", apiKey: "", voice: "" },
+        endpoint: {
+          url: "http://127.0.0.1:8000/v1/audio/speech",
+          model: "fish",
+          apiKey: "",
+          voice: "",
+        },
         streaming: true,
         streamingInterval: 0.25,
         streamingBuffer: 0,
@@ -332,7 +360,12 @@ describe("EndpointSpeechPlayer", () => {
     const onEnd = vi.fn();
     const player = new EndpointSpeechPlayer(
       {
-        endpoint: { url: "http://127.0.0.1:8000/v1/audio/speech", model: "fish", apiKey: "key", voice: "v1" },
+        endpoint: {
+          url: "http://127.0.0.1:8000/v1/audio/speech",
+          model: "fish",
+          apiKey: "key",
+          voice: "v1",
+        },
         streaming: true,
         streamingInterval: 0.25,
         streamingBuffer: 0,
@@ -366,7 +399,12 @@ describe("EndpointSpeechPlayer", () => {
     // 429 rate-limit + network error mapping
     const rateLimited = new EndpointSpeechPlayer(
       {
-        endpoint: { url: "https://api.example.com/v1/audio/speech", model: "tts", apiKey: "", voice: "" },
+        endpoint: {
+          url: "https://api.example.com/v1/audio/speech",
+          model: "tts",
+          apiKey: "",
+          voice: "",
+        },
         streaming: false,
         streamingInterval: 0.25,
         streamingBuffer: 0,
@@ -389,14 +427,23 @@ describe("EndpointSpeechPlayer", () => {
 describe("speechPlayerFor", () => {
   it("SpeechPlayerFor_ValidEndpointAndBrowser_ReturnsMatchingPlayerInstance", async () => {
     // Arrange
-    const cbs = { onStateChange: () => undefined, onEnd: () => undefined, onError: () => undefined };
+    const cbs = {
+      onStateChange: () => undefined,
+      onEnd: () => undefined,
+      onError: () => undefined,
+    };
 
     // Act
     const endpointPlayer = await speechPlayerFor(
       {
         ...DEFAULT_SETTINGS,
         speechProvider: "endpoint",
-        speechEndpoint: { url: "http://127.0.0.1:8000/v1/audio/speech", model: "tts", apiKey: "", voice: "" },
+        speechEndpoint: {
+          url: "http://127.0.0.1:8000/v1/audio/speech",
+          model: "tts",
+          apiKey: "",
+          voice: "",
+        },
       },
       cbs,
       { hasOriginPermission: async () => true },
@@ -412,7 +459,11 @@ describe("speechPlayerFor", () => {
 
   it("SpeechPlayerFor_InvalidEndpointOrMissingPermission_FailsLoudlyWithoutBrowserFallback", async () => {
     // Arrange
-    const cbs = { onStateChange: () => undefined, onEnd: () => undefined, onError: () => undefined };
+    const cbs = {
+      onStateChange: () => undefined,
+      onEnd: () => undefined,
+      onError: () => undefined,
+    };
 
     // Act & Assert
     await expect(
@@ -432,7 +483,12 @@ describe("speechPlayerFor", () => {
         {
           ...DEFAULT_SETTINGS,
           speechProvider: "endpoint",
-          speechEndpoint: { url: "https://api.example.com/v1/audio/speech", model: "tts", apiKey: "", voice: "" },
+          speechEndpoint: {
+            url: "https://api.example.com/v1/audio/speech",
+            model: "tts",
+            apiKey: "",
+            voice: "",
+          },
         },
         cbs,
         { hasOriginPermission: async () => false },

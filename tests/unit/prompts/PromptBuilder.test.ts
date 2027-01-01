@@ -245,6 +245,7 @@ describe("PromptBuilder", () => {
       expect(withRating).not.toMatch(unexpanded);
       expect(withRating).not.toMatch(/\barticle\b/i);
       expect(withRating).toContain("Title: Unknown");
+      expect(withRating).toContain("[MM:SS] Chapter Title");
       expect(withRating).toContain("the same language as the video");
       expect(withRating).toContain("## 2. Signal vs. Clickbait rating");
       expect(withRating).not.toContain("ASD-STE100");
@@ -271,6 +272,11 @@ describe("PromptBuilder", () => {
     expect(rating).toContain("35%");
     expect(rating).toContain("20%");
     expect(rating).toContain("75–100 High signal");
+    expect(rating).toContain("Title Reality Check");
+    expect(rating).toContain("## 3. Host & Guest Reputation Check");
+    expect(rating).toContain("web search");
+    expect(rating).toContain("Reddit");
+    expect(rating).toContain("Interview craft & pushback");
     expect(rating).toContain("Guest credibility");
     expect(rating).not.toMatch(/\{[a-zA-Z]+\}/);
     expect(nonEmptyLines.length).toBeLessThanOrEqual(40);

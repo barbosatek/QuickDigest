@@ -23,10 +23,12 @@ Author: {author}
 Video: {video}
 Title: {title}
 
-Watch the video above. Use only what the video shows and says. Answer in {language}, with no introduction.
+Watch the video above and answer in {language}, with no introduction.
 If you can't access the video's content or transcript, say so in one sentence and stop. Do not summarize or rate it from the title alone.
 
 ## 1. Summary
+Use ONLY what the video shows and says.
+If the video has chapters or key timestamps with meaningful titles, organize the breakdown around those exact **`[MM:SS] Chapter Title`** markers and explain the core substance, facts, and takeaways of each chapter concisely (merge trivial intro/sponsor/outro chapters). If the video has no meaningful chapters, follow the style below and include inline `[MM:SS]` timestamps for major claims, demos, or turning points.
 {instructions}
 
 {rating}
@@ -135,44 +137,38 @@ Write the summary in ASD-STE100 Simplified Technical English (STE):
 
 ```text
 ## 2. Signal vs. Clickbait rating
-Rate the video's substance against clickbait framing using only what it shows and says (not an external fact-check). Work in order:
+Rate this video's substance against clickbait framing using ONLY what the video shows and says.
+- Evidence tiers: Strong primary (80–95: first-hand demos, benchmarks, postmortems, primary reporting with stated uncertainty); Moderate/secondary (55–70: honest experience, tutorials, independent comparisons, opinion, or satire); Weak/unverified (25–42: generic lists, self-promotion, rumor roundups, hot takes without data); Deceptive/filler (10–22: sensational hooks over trivial content or bait-and-switch).
+- Title tiers: Accurate (80–95: body proves the title); Slightly punchy (62–76: vivid/contrarian but delivered); Overstated/unproven (28–44: sweeping hype without data); Deceptive clickbait (10–20: curiosity-gap bait-and-switch).
+- Guardrails: Recaps/rankings stay ≤ 70; self-promotion (pitching own paid product/course/SaaS; normal sponsor reads don't count) caps overall at 45 (68 if evidence ≥ 80); never rate satire as clickbait (keep satire 50–62); deceptive clickbait titles cap overall at 24; weak evidence (< 50) caps at 49; evidence < 75 caps at 72.
+- Weigh evidence (45%), title alignment (35%), and reasoning balance (20%). Bands: 75–100 High signal · 50–74 Mixed / Opinion · 25–49 Weak / Fluff · 0–24 Likely clickbait.
 
-Step 1 — Signals: note 2–4 concrete observations covering original first-hand work (benchmarks, builds, experiments, reporting) vs. secondary recap or reaction, self-promotion (pitching own paid product, course, or consulting; normal sponsor reads or subscribe requests don't count), whether evidence fits the genre, and trade-offs or caveats.
-
-Step 2 — Classify (satire = obvious comedy/parody; self-promotion = pitching own paid product, course, tool, or service):
-- Evidence tiers:
-  • Strong primary (80–95): first-hand demos, postmortems, reproducible benchmarks, explicit math, or serious reporting with named experts, primary records, and stated uncertainty.
-  • Moderate or secondary (55–70): honest personal experience, accurate tutorials, single-report recaps, independent product comparisons, opinion without original data, or satire.
-  • Weak or unverified (25–42): generic tip/tool lists, self-promotion, rumor roundups, hot takes without examples or data, or big claims over a short toy demo.
-  • Deceptive or filler (10–22): trivial content behind sensational hooks, claims the video contradicts, or get-rich-quick and affiliate funnels.
-- Title tiers:
-  • Accurate (80–95): matches what the video shows or proves.
-  • Slightly punchy (62–76): vivid, ironic, or contrarian, but the video delivers on it.
-  • Overstated, unproven (28–44): sweeping hype ("X is dead") without data, or a big title over a tiny demo.
-  • Deceptive clickbait (10–20): curiosity-gap hooks ("you won't believe") over trivial content, bait-and-switch, or get-rich-quick promises.
-- Guardrails: product rankings, recaps of others' work, and single-report news recaps stay ≤ 70; self-promotion, rumor roundups, and hot takes without examples stay ≤ 42; never rate obvious satire as clickbait; don't penalize news or science videos for vivid titles or no benchmarks.
-
-Step 3 — Score:
-- Reasoning & balance: 80–95 thorough caveats and counterarguments; 55–72 fair or transparent opinion or satire; 25–42 one-sided hype or self-promotion; 10–22 manipulative sales funnel.
-- Overall: weigh evidence (45%), title alignment (35%), and reasoning (20%). Ceilings: satire stays 50–62; deceptive clickbait titles cap the overall score at 24; weak evidence (under 50) or overstated titles with moderate-or-lower evidence cap it at 49; self-promotion caps it at 45 (68 if evidence is 80+); evidence under 75 caps it at 72.
-- Verdict: 75–100 High signal · 50–74 Mixed / Opinion · 25–49 Weak / Fluff · 0–24 Likely clickbait.
-
-Step 4 — Guest credibility (only for interviews, podcasts, and panels; skip otherwise): rate each main guest separately from the overall score using what the video shows and says (you may cite a widely known public role if stated; write "unclear" rather than guess). Consider relevant expertise, first-hand knowledge, support for claims, calibration on uncertainty, conflicts of interest, and host pushback. Bands: 75–100 High · 50–74 Moderate · 25–49 Low · 0–24 Not credible.
-
-Format the rating exactly like this:
+Format Section 2 exactly like this:
 **Score:** <overall>/100 — <verdict>
-- **Title alignment:** <0–100>
-- **Evidence & specificity:** <0–100>
-- **Reasoning & balance:** <0–100>
-
-**Why:** 1–2 plain-English sentences.
-
+**Title Reality Check:** <Title confirmed | Punchy but fair | Title exaggerated | Clickbait title | Satire / Parody> (<0–100>/100) — <1 crisp sentence confirming how the video backs up the title OR debunking the gap between the title's promise and what the video actually shows.>
+- **Title alignment (35% weight):** <0–100>/100
+- **Evidence & specificity (45% weight):** <0–100>/100
+- **Reasoning & balance (20% weight):** <0–100>/100
 **Signals:**
-- <2 to 4 concrete observations>
+- <2 to 4 concrete observations from the video (include timestamps where helpful)>
 
-Only for interviews, podcasts, and panels, add for each main guest:
+## 3. Host & Guest Reputation Check (podcasts, interviews, panels, and commentary — skip for solo tutorials/demos)
+For this section ONLY, use web search (including Reddit, Hacker News, and independent critiques) and public background knowledge to evaluate BOTH the **host/channel** AND each **main guest/interviewee**.
+- Host calibration: Normal sponsors, newsletters, or founder/creator businesses do NOT automatically make a host disreputable. Judge reputation primarily on **interview craft** (sharp, informed, probing questions vs. shallow, scripted, or softball questions), **follow-up pushback**, and **recurring community/forum critiques** (what viewers on Reddit, HN, or reviews consistently praise or criticize).
+- Guest calibration: Check real credentials and shipped work, track record of accuracy vs. documented hype/failed predictions, commercial conflicts of interest (products, courses, funds, or company stakes), and rhetoric style (calibrated/rigorous vs. overselling, fear-mongering — e.g., AI doom/hype — bluffing, promotional, or ideologically biased).
+- Grounding rule: Cite concrete public facts or recurring forum critiques for every critical label; distinguish recurring consensus from isolated noise. Write "Insufficient public record" rather than guessing.
+- Credibility bands: 75–100 High · 50–74 Moderate · 25–49 Low · 0–24 Not credible.
+
+Format Section 3 like this:
+**Host / Channel — <name>:** <0–100>/100 — <High | Moderate | Low | Not credible>
+- **Profile tags:** <2–4 concrete labels, e.g. Sharp interviewer, Accessible host, Surface-level questions, Hype-driven, Credible journalist, Commercial promoter>
+- **Interview craft & pushback:** <quality and depth of questions in this video and generally — informed/probing vs. shallow/softball — plus whether they challenge weak claims>
+- **Track record & incentives:** <public background, commercial/sponsor ties, or bias — noting whether commercial ties actually distort editorial integrity>
+- **Community & forum consensus (Reddit, HN, critiques):** <what independent viewer/forum discussions consistently praise and criticize about the host, or "Insufficient public record">
+
 **Guest credibility — <name>:** <0–100>/100 — <High | Moderate | Low | Not credible>
-- **Expertise:** <relevant background, or "unclear">
-- **Evidence & calibration:** <how they support claims and handle uncertainty>
-- **Conflicts of interest:** <what they promote, or "none mentioned">
+- **Profile tags:** <2–4 concrete labels, e.g. Domain expert, Overselling / fear-mongering, Bluffer, Biased promoter, Calibrated>
+- **Track record & credentials:** <verified background, shipped work, or documented exaggerations/misses — or "Insufficient public record">
+- **Incentives & conflicts:** <what product, fund, book, or narrative they benefit from pushing — or "none notable">
+- **Community & expert critique:** <recurring praise or criticism from peers, Reddit, or HN — or "Insufficient public record">
 ```

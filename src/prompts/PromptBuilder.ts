@@ -329,6 +329,8 @@ export const LEGACY_DEFAULT_SUMMARY_TEMPLATE = [
 export const LEGACY_DEFAULT_VIDEO_TEMPLATES: readonly string[] = [
   "Video: {video}\nTitle: {title}\n\nWatch the video above. {instructions}",
   "Video: {video}\nTitle: {title}\n\nWatch the video above. Use only what the video shows and says.\n\n## 1. Summary\n{instructions}\n\n{rating}",
+  `Video: {video}\nTitle: {title}\n\nWatch the video above. Use only what the video shows and says. Answer in {language}, with no introduction.\n${NO_VIDEO_ACCESS_NOTE}\n\n## 1. Summary\n{instructions}\n\n{rating}`,
+  `Video: {video}\nTitle: {title}\n\nWatch the video above and answer in {language}, with no introduction.\n${NO_VIDEO_ACCESS_NOTE}\n\n## 1. Summary\nUse ONLY what the video shows and says. Include key timestamps (for example \`[12:30]\`) for major claims, demos, or turning points.\n{instructions}\n\n{rating}`,
 ];
 
 export function renderVideoRating(): string {

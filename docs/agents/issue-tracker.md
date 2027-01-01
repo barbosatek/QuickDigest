@@ -1,24 +1,27 @@
 # Issue Tracker & Workflow
 
-<!--
-Repo-specific operational instructions for agents working with issues, branches,
-and pull requests. Keep out of AGENTS.md so it is only loaded when needed.
--->
+Operational instructions for agents working with issues, branches, and pull requests in **QuickDigest**.
 
 ## Issue Tracker
 
-- **Tool:** `<e.g., GitHub Issues / Linear / Jira>`
-- **Project / URL:** `<link or identifier>`
+- **Tool:** GitHub Issues
+- **Project / URL:** https://github.com/barbosatek/QuickDigest/issues
 
 ## Labels / Triage
 
 | Label | Meaning |
 | --- | --- |
-| `<e.g., bug>` | `<When to apply>` |
-| `<e.g., enhancement>` | `<When to apply>` |
+| `bug` | Confirmed defect or regression (must ship with a failing-then-passing regression test). |
+| `enhancement` | New feature or improvement tied to a spec in `docs/specs/`. |
+| `docs` | Documentation, glossary, spec, or ADR updates. |
+| `evals` | Prompt evaluation suites, golden corpus, or grader changes. |
+| `chore` | Tooling, dependency, CI, or build-gate maintenance. |
 
 ## Branch & PR Conventions
 
-- **Branch naming:** `<e.g., feat/<issue-id>-short-slug>`
-- **Commit style:** `<e.g., Conventional Commits>`
-- **PR checklist:** `<e.g., link issue, include test plan, keep PR focused on one slice>`
+- **Branch naming:** `feat/<issue>-<short-slug>`, `fix/<issue>-<short-slug>`, `docs/<issue>-<short-slug>`, or `chore/<issue>-<short-slug>` (omit `<issue>-` if no issue exists).
+- **Commit style:** Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`), imperative mood, one logical change per commit.
+- **PR checklist:**
+  - Link the originating issue (or `docs/known-bugs.md` ID for bug fixes).
+  - Include a concise test plan showing Unit (`≥90%` line coverage), Integration, Browser, and Evals results once scaffolded.
+  - Keep each PR focused on one vertical slice and verify `GLOSSARY.md` and `docs/adr/` compliance.

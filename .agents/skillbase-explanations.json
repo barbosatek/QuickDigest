@@ -1,7 +1,7 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "skills": {
-    "setup-repo": {
+    "unassigned/setup-repo": {
       "summary": "Initializes or refreshes project documentation inherited from repo-template via a guided interview.",
       "whenToUse": [
         "When bootstrapping a new repository created from repo-template.",
@@ -59,7 +59,7 @@
         "Refresh AGENTS.md and README.md after switching to pnpm"
       ],
       "contentHash": "6ec503783cc27ae2c10aed48ecdec0dbb154f01e573f70afb65b9e2b2f9d2fc6",
-      "updatedAt": "2027-01-01T06:00:02.207Z"
+      "updatedAt": "2027-01-01T09:08:10.013Z"
     }
   },
   "namespaces": {}

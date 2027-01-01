@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QuickDigest Settings</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="layout">
+      <nav class="sidebar" aria-label="Settings sections">
+        <h1>QuickDigest</h1>
+        <button type="button" class="nav-btn active" data-pane="ai">AI Provider</button>
+        <button type="button" class="nav-btn" data-pane="speech">Speech &amp; Read Aloud</button>
+        <button type="button" class="nav-btn" data-pane="templates">Prompt Templates</button>
+        <button type="button" class="nav-btn" data-pane="shortcuts">Shortcuts &amp; Prefs</button>
+      </nav>
+
+      <main class="content">
+        <div id="status" class="status" role="status" aria-live="polite"></div>
+
+        <section id="pane-ai" class="pane active" data-pane-section="ai">
+          <h2>AI Provider</h2>
+          <fieldset class="radio-group">
+            <label>
+              <input type="radio" name="provider" value="chrome" />
+              Chrome on-device AI (Gemini Nano — default)
+            </label>
+            <label>
+              <input type="radio" name="provider" value="custom" />
+              Custom OpenAI-compatible endpoint
+            </label>
+          </fieldset>
+
+          <div id="custom-endpoint-fields" class="panel" hidden>
+            <label>Endpoint URL <input id="endpoint-url" type="url" placeholder="https://api.openai.com/v1/chat/completions" /></label>
+            <label>Model <input id="endpoint-model" type="text" placeholder="gpt-4o-mini" /></label>
+            <label>API Key (optional for local servers) <input id="endpoint-api-key" type="password" /></label>
+            <p class="hint">Stored unencrypted in local Chrome extension storage only; never synced.</p>
+          </div>
+        </section>
+
+        <section id="pane-speech" class="pane" data-pane-section="speech" hidden>
+          <h2>Speech &amp; Read Aloud</h2>
+          <fieldset class="radio-group">
+            <label>
+              <input type="radio" name="speechProvider" value="browser" />
+              Browser voices (Web Speech API)
+            </label>
+            <label>
+              <input type="radio" name="speechProvider" value="endpoint" />
+              Custom speech endpoint (OpenAI-compatible TTS)
+            </label>
+          </fieldset>
+
+          <div id="browser-speech-fields" class="panel">
+            <label>
+              Voice
+              <select id="browser-voice">
+                <option value="">Automatic</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="endpoint-speech-fields" class="panel" hidden>
+            <label>TTS Endpoint URL <input id="speech-endpoint-url" type="url" placeholder="https://api.openai.com/v1/audio/speech" /></label>
+            <label>Model <input id="speech-endpoint-model" type="text" placeholder="gpt-4o-mini-tts" /></label>
+            <label>API Key (optional) <input id="speech-endpoint-api-key" type="password" /></label>
+            <label>Voice <input id="speech-endpoint-voice" type="text" placeholder="alloy" /></label>
+            <label>Speaking instructions <input id="speech-instructions" type="text" placeholder="Optional delivery guidance" /></label>
+            <label class="checkbox">
+              <input id="speech-streaming" type="checkbox" />
+              Stream WAV audio while it is generated
+            </label>
+            <div class="row">
+              <label>Streaming interval (0.25–2s) <input id="speech-streaming-interval" type="number" step="0.05" min="0.25" max="2" /></label>
+              <label>Buffer before playback (0–10s) <input id="speech-streaming-buffer" type="number" step="0.1" min="0" max="10" /></label>
+            </div>
+            <label class="checkbox">
+              <input id="speech-lock-voice" type="checkbox" />
+              Lock voice across streamed chunks (uses chunk 1 as reference)
+            </label>
+            <div class="ref-clip">
+              <label>Reference WAV clip (optional, ≤20 MB) <input id="speech-ref-file" type="file" accept="audio/*" /></label>
+              <span id="speech-ref-status" class="hint"></span>
+              <button type="button" id="speech-ref-clear" hidden>Clear clip</button>
+              <label>Reference clip transcript <textarea id="speech-ref-text" rows="2"></textarea></label>
+            </div>
+          </div>
+        </section>
+
+        <section id="pane-templates" class="pane" data-pane-section="templates" hidden>
+          <h2>Prompt Templates</h2>
+          <p id="templates-chrome-note" class="hint">
+            Chrome on-device uses these templates with the Prompt API and falls back to the Summarizer API only if unavailable.
+          </p>
+          <label>Summary template <textarea id="summary-template" rows="7"></textarea></label>
+          <label>Chat system prompt <textarea id="chat-template" rows="7"></textarea></label>
+          <label>YouTube video prompt <textarea id="video-template" rows="7"></textarea></label>
+          <button type="button" id="reset-templates">Reset templates to defaults</button>
+          <details id="prompt-pieces-preview">
+            <summary>Built-in prompt pieces (read-only)</summary>
+            <pre id="prompt-pieces-content"></pre>
+          </details>
+        </section>
+
+        <section id="pane-shortcuts" class="pane" data-pane-section="shortcuts" hidden>
+          <h2>Shortcuts &amp; Preferences</h2>
+          <p>Toggle Side Panel shortcut: <kbd>Alt+Shift+D</kbd></p>
+          <button type="button" id="open-shortcuts">Open Chrome shortcuts</button>
+          <label>
+            Summary language
+            <select id="summary-language">
+              <option value="en">English</option>
+              <option value="auto">Same as the article / video</option>
+            </select>
+          </label>
+          <label class="checkbox">
+            <input id="show-article-score" type="checkbox" />
+            Show Article Signal Score (0–100)
+          </label>
+          <label class="checkbox">
+            <input id="auto-summarize" type="checkbox" />
+            Auto-summarize when opening the Side Panel on permitted sites
+          </label>
+          <label class="checkbox">
+            <input id="debug-mode" type="checkbox" />
+            Enable debug log
+          </label>
+        </section>
+
+        <footer class="actions">
+          <button type="button" id="save-changes" class="primary">Save changes</button>
+        </footer>
+      </main>
+    </div>
+    <script type="module" src="./options.ts"></script>
+  </body>
+</html>
